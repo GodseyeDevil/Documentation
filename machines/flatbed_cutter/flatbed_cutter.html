@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Urumi Flatbed Cutter - Modular open-source CNC machine platform.">
+  <title>Urumi Flatbed Cutter // CNC Machine Architecture</title>
+  <link rel="icon" type="image/x-icon" href="../../media/favicon.svg">
+  <link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+
+  <!-- Top Sticky Navigation -->
+  <nav id="navbar">
+    <div class="nav-inner">
+      <a href="../../index.html" class="brand-link">
+        <img src="../../docs/makora.svg" alt="Home">
+        <span>FORGE</span>
+      </a>
+    </div>
+  </nav>
+
+  <main class="site-container">
+    <header style="margin-top: 1.5rem;">
+      <h1>Urumi &mdash; Flatbed Cutter</h1>
+      <p style="font-size: 1.15rem; color: var(--text-muted); margin-top: -0.2rem;">
+        Modular multi-toolhead digital cutting, creasing, and routing platform.
+      </p>
+    </header>
+
+    <!-- 3D Interactive Model Embed -->
+    <div style="margin: 2rem 0;">
+      <iframe 
+        width="100%" 
+        height="500" 
+        src="https://a360.co/4x14Csw" 
+        title="Full CAD Design on Autodesk 360" 
+        frameborder="0" 
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
+        allowfullscreen>
+      </iframe>
+      <p style="font-size: 0.85rem; color: var(--text-dim); text-align: center; margin-top: 0.5rem;">Interactive 3D Assembly (Autodesk 360 Viewer)</p>
+    </div>
+
+    <article class="hero-card">
+      <p>
+        The project drew inspiration from industrial Zünd flatbed cutters. The objective was to build an open-source, modular CNC architecture capable of interchangeable operations: knife blade cutting, oscillating creasing, tangential tooling, and high-speed spindle routing.
+      </p>
+    </article>
+
+    <p>
+      During the design process, kinematic stability was paramount. While CoreXY offers minimal gantry inertia, the large physical footprint would introduce significant belt lengths and elasticity/slack over time. Therefore, we engineered a dual-synchronized Cartesian Y-axis coupled via an overhead torsion cross-shaft to eliminate gantry racking.
+    </p>
+
+    <p>
+      The X-axis features a direct-drive carriage on hardened linear guide rails. To prevent unwanted rotational moments on the tool carriage, the A-axis motor mass was strategically relocated to the rear of the gantry. This counterbalances the cantilevered mass and ensures smooth motion during high-speed cutting passes.
+    </p>
+
+    <div style="margin: 2.5rem 0; text-align: center;">
+      <a href="https://projects.fablabkerala.in/mtm_projects/urumi/" target="_blank" rel="noopener noreferrer" class="btn-ctrl" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; font-size: 0.95rem; border-color: var(--accent-ruby); color: var(--accent-ruby);">
+        <span>📖</span>
+        <span>View Full Documentation on Fab Lab Kerala</span>
+      </a>
+    </div>
+
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <div><strong>FORGE</strong> &mdash; Urumi Flatbed Cutter Documentation</div>
+      <div class="footer-links">
+        <a href="../../index.html">← Return Home</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../script.js"></script>
+</body>
+</html>

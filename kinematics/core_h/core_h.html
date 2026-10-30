@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Core_h - Experimental Suspended Gantry Kinematics based on CoreXY architecture.">
+  <title>Core_h // Kinematics Architecture</title>
+  <link rel="icon" type="image/x-icon" href="../../media/favicon.svg">
+  <link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+
+  <!-- Top Sticky Navigation -->
+  <nav id="navbar">
+    <div class="nav-inner">
+      <a href="../../index.html" class="brand-link">
+        <img src="../../docs/makora.svg" alt="Home">
+        <span>FORGE</span>
+      </a>
+    </div>
+  </nav>
+
+  <main class="site-container">
+    <header style="margin-top: 1.5rem;">
+      <h1>c0re_h</h1>
+      <p style="font-size: 1.15rem; color: var(--text-muted); margin-top: -0.2rem;">
+        Experimental Suspended Gantry Kinematics derived from CoreXY.
+      </p>
+    </header>
+
+    <article class="hero-card" style="margin-bottom: 2rem;">
+      <p>
+        The idea of <strong>c0re_h</strong> came from necessity. It all started with my involvement in Fab Academy. I was mentoring students who brainstormed ideas to build a machine. They finally decided to create a <strong>light painting machine</strong>, which later came to be known as <em><a href="https://fabacademy.org/2025/labs/kochi/machine_week/machine/" target="_blank" rel="noopener noreferrer">“Velichapad.”</a></em>
+      </p>
+
+      <p>
+        They had an ambitious mechanical constraint: they wanted a machine with no rigid X-axis cross-beam support, meaning the single light dot needed to appear suspended freely in the air. Two key challenges arose:
+      </p>
+
+      <ul style="padding-left: 20px; color: var(--text-muted); line-height: 1.8;">
+        <li>A large CoreXY frame span measuring <strong>1500mm &times; 1500mm</strong>.</li>
+        <li>A suspended gantry carrying the light emitter, stabilized purely via tensioned timing belts.</li>
+      </ul>
+    </article>
+
+    <div style="text-align: center; margin: 2rem 0;">
+      <img src="./images/FinalOutput2.jpg" alt="Velichapad light painting machine" style="max-width: 480px; width: 100%; border-radius: 12px; border: 1px solid var(--border-subtle);">
+      <p style="font-size: 0.85rem; color: var(--text-dim); margin-top: -0.5rem;">Velichapad light painting platform during machine week</p>
+    </div>
+
+    <p>
+      The <strong>suspended gantry</strong> was inherently prone to deflection. Without a rigid cross-gantry, any imbalance in belt tension caused the toolhead to wobble along the unconstrained axis. To keep everything minimal and within the frame perimeter, we devised <strong>c0re_h</strong>.
+    </p>
+
+    <p>
+      The <strong>core_h</strong> topology loops timing belts continuously around all four frame borders, constraining motion in both X and Y axes simultaneously. When properly tensioned, the dual loop stabilizes the central toolhead, allowing it to hang suspended without traditional linear guide rails bridging the span.
+    </p>
+
+    <div style="text-align: center; margin: 2rem 0;">
+      <img src="./images/core_H(hitler).svg" alt="Core_h Belt Kinematics Diagram" style="max-width: 580px; width: 100%; border-radius: 12px; background: #ffffff; padding: 16px; border: 1px solid var(--border-subtle);">
+      <p style="font-size: 0.85rem; color: var(--text-dim); margin-top: 0.5rem;">Continuous belt routing schematic and corner gantry positioning</p>
+    </div>
+
+    <!-- Kinematics Formula Card -->
+    <div class="equations">
+      <h3 style="margin-top: 0; color: var(--accent-red);">Kinematic Transformation Matrix</h3>
+      <div class="equation">
+        <span class="blue">&Delta;X</span> =
+        <span class="fraction">
+          <span>1</span>
+          <span>2</span>
+        </span>
+        (<span class="red">&Delta;A</span> + <span class="blue">&Delta;B</span>)
+      </div>
+
+      <div class="equation">
+        <span class="blue">&Delta;Y</span> =
+        <span class="fraction">
+          <span>1</span>
+          <span>2</span>
+        </span>
+        (<span class="red">&Delta;A</span> &minus; <span class="blue">&Delta;B</span>)
+      </div>
+
+      <div class="equation" style="border-top: 1px solid var(--border-subtle); padding-top: 14px; margin-top: 14px;">
+        <span class="red">&Delta;A</span> = <span class="blue">&Delta;X</span> + <span class="blue">&Delta;Y</span>
+        &emsp;|&emsp;
+        <span class="blue">&Delta;B</span> = <span class="blue">&Delta;X</span> &minus; <span class="blue">&Delta;Y</span>
+      </div>
+    </div>
+
+    <p>
+      Unlike standard CoreXY which drives two parallel carriages along one axis, this design distributes <strong>four corner gantries</strong>. It remains theoretically fascinating, with ongoing research into stabilizing out-of-plane Z-axis torsional moments.
+    </p>
+
+    <div style="margin: 2.5rem 0; text-align: center;">
+      <a href="https://github.com/GodseyeDevil/core_h#" target="_blank" rel="noopener noreferrer" class="btn-ctrl" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; font-size: 0.95rem; border-color: var(--accent-red); color: var(--accent-red);">
+        <span>📦</span>
+        <span>Download Core_h CAD &amp; Design Files on GitHub</span>
+      </a>
+    </div>
+
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <div><strong>FORGE</strong> &mdash; Core_h Kinematics Documentation</div>
+      <div class="footer-links">
+        <a href="../../index.html">← Return Home</a>
+        <a href="../core-PP.html">Core-PP</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../script.js"></script>
+</body>
+</html>

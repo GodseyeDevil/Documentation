@@ -1,54 +1,66 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Max-A3</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Hexagonal Scalable Hoberman Mechanism - Modular synchronized kinematic pattern.">
+  <title>Hexagon // Scalable Hoberman Mechanism</title>
   <link rel="icon" type="image/x-icon" href="../media/favicon.svg">
   <link rel="stylesheet" href="../style.css">
 </head>
-      
-  <nav>
-        <div id="navbar">
-            
-            <p><a  href="../index.html"><img src="../docs/makora.svg" style="width: 22px;"> HOME</a><br></p>
-            
-               
-          </div>
-        
-      </nav>
+<body>
 
+  <!-- Top Sticky Navigation -->
+  <nav id="navbar">
+    <div class="nav-inner">
+      <a href="../index.html" class="brand-link">
+        <img src="../docs/makora.svg" alt="Home">
+        <span>FORGE</span>
+      </a>
+    </div>
+  </nav>
 
-      <body>
-<div class="content">
-  <h1>Hexagon</h1>
+  <main class="site-container">
+    <header style="margin-top: 1.5rem;">
+      <h1>Hexagon</h1>
+      <p style="font-size: 1.15rem; color: var(--text-muted); margin-top: -0.2rem;">
+        Multi-cell synchronized hexagonal scissor network with uniform angular velocity.
+      </p>
+    </header>
 
- 
-<p>
-  After designing the pookkalam, I wanted to test a few things. I wanted to experiment with different patterns for new designs. I don't know why I went down this path; 
-  I just wanted to push the limits of the design.
+    <article class="hero-card">
+      <p>
+        After designing the mechanical Pookkalam, I wanted to push the boundaries of expanding mechanisms further. My original design utilized a single circular expanding iris that was geometrically bounded and difficult to tile across a larger canvas.
+      </p>
+      <p style="margin-top: 1rem;">
+        I searched for patterns capable of infinite planar tiling and arrived at a <strong>hexagonal tessellation</strong>. The primary engineering hurdle was mechanical synchronization: as you scale the pattern outward from the center, each secondary control loop increases in radius while requiring an identical RPM to prevent binding.
+      </p>
+    </article>
 
-  While researching design references, I came across a pattern. My previous design used a circular expanding pattern that wasn't scalable, but the pattern 
-  I found was scalable and could be connected using hexagonal patterns.
+    <!-- Video Showcase -->
+    <div style="margin: 2rem 0; text-align: center;">
+      <video autoplay muted loop playsinline style="max-width: 640px; width: 100%; border-radius: 14px; box-shadow: var(--shadow-md); border: 1px solid var(--border-subtle);">
+        <source src="./media/hex.mp4" type="video/mp4">
+        Your browser does not support HTML5 video.
+      </video>
+      <p style="font-size: 0.85rem; color: var(--text-dim); margin-top: -0.5rem;">Synchronized hexagonal expansion prototype in motion</p>
+    </div>
 
-  What I wanted to investigate was how to connect the mechanism using a gearing system. I knew I could connect gears using sun, planet, and ring gears, but 
-  while scaling the pattern, I discovered that although it was possible to scale it, the diameter of the control circles increased as I moved farther away from
-   the actual center of the mechanism.
+    <p>
+      By implementing geared transmission rings tuned to match tangential surface speeds across each node, the entire hexagonal honeycomb expands and contracts smoothly without linkage interference.
+    </p>
 
-  I needed to control the rotation of all the control circles so that they would maintain the same RPM and stay synchronized for the pattern to work.
-   I managed to achieve this, and it is now working.
-</p>
+  </main>
 
-<div style="text-align: center;">
-  <video autoplay muted loop playsinline
-       style="display: block; margin: 0 auto; max-width: 100%; height: auto;">
-  <source src="./media/hex.mp4" type="video/mp4">
-</video>
-</div>
- 
+  <footer>
+    <div class="footer-inner">
+      <div><strong>FORGE</strong> &mdash; Hexagonal Kinetic Mechanism</div>
+      <div class="footer-links">
+        <a href="../index.html">← Return Home</a>
+      </div>
+    </div>
+  </footer>
 
-
-</div>
-  
-  
-<script src="../script.js"></script>
+  <script src="../script.js"></script>
 </body>
 </html>

@@ -1,120 +1,141 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Forge</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Forge - A personal workspace and documentation of kinetic mechanisms, machines, and kinematics by GodseyeDevil.">
+  <title>Forge // Kinetic Engineering & Fabrication</title>
   <link rel="icon" type="image/x-icon" href="./media/favicon.svg">
   <link rel="stylesheet" href="./style.css">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
 </head>
-
-      <nav>
-        <div id="navbar">
-            
-            <p><a  href="./index.html"><img src="./docs/makora.svg" style="width: 22px;"> HOME</a><br></p>
-            
-               
-          </div>
-        
-      </nav>
-
-
 <body>
-  <h1>Forge</h1>
-  
 
- <div class="content">
-  <p>This is my personal workspace, a place where I chronicle my creative journey. I'm passionate about 
-    both creation and destruction. Some might call it 'testing limits,' and they're not entirely wrong. 
-    I enjoy pushing boundaries in everything I do.
+  <!-- Top Sticky Navigation -->
+  <nav id="navbar">
+    <div class="nav-inner">
+      <a href="./index.html" class="brand-link" id="navHomeLink">
+        <img src="./docs/makora.svg" alt="Forge Wheel Logo">
+        <span>FORGE</span>
+      </a>
+    </div>
+  </nav>
 
-   <br> I'm not one for nostalgia. I'll dismantle a project without hesitation if it means salvaging useful parts.
-    I have no qualms about repurposing elements from others' work. It's the process of building that excites me, not
-     the finished product. Eventually, the novelty wears off, and I crave new challenges.
+  <!-- Main Content Container -->
+  <main class="site-container">
     
-    <br>I believe in the importance of learning and growth. If a project doesn't teach me something new, it risks 
-    becoming tedious. While I won't document every minor detail of my work, I'll capture the significant milestones
-    and insights along the way.</p>
+    <!-- Hero / Intro Section -->
+    <header style="margin-top: 1.5rem;">
+      <h1 id="pageTitle">FORGE</h1>
+    </header>
 
+    <section class="hero-card">
+      <p class="hero-quote">
+        This is my personal workspace, a place where I chronicle my creative journey. I'm passionate about 
+        both creation and destruction. Some might call it <em>'testing limits,'</em> and they're not entirely wrong. 
+        I enjoy pushing boundaries in everything I do.
+      </p>
+      <p class="hero-quote" style="margin-top: 1rem;">
+        I'm not one for nostalgia. I'll dismantle a project without hesitation if it means salvaging useful parts. 
+        It's the process of building that excites me, not just the finished artifact. If a project doesn't teach me something new, it risks becoming tedious.
+      </p>
+    </section>
 
-    
-    
-<div class="documentation-tree" id="documentationTree">
-  <ul>
-    
-    
-    <li class="tree-node">
-      <button class="tree-toggle" aria-expanded="false">
-        <span class="tree-arrow">▶</span>
-        <span class="folder-icon"><img src="./hobberman/media/buck.svg" style="width: 18px;"></span>
-        <span>Hobberman</span>
-      </button>
-      <ul class="tree-children" hidden>
-        <li class="tree-file">
-          <span class="file-icon"></span>
-          <a href="./hobberman/pookkalam.html"><img src="./hobberman/media/flower.svg" style="width: 18px;"> Pookkalam</a>
-        </li>
-        <li class="tree-file">
-          <span class="file-icon"><img src="./hobberman/media/hex.svg" style="width: 18px;"></span>
-          <a href="./hobberman/hex.html">Hexagon</a>
-        </li>
-        <li class="tree-file">
-          <span class="file-icon"><img src="./hobberman/media/clock.svg" style="width: 18px;"></span>
-          <a href="#">Clock</a>
-        </li>
-      </ul>
-    </li>
+    <!-- Documentation Tree -->
+    <section class="explorer-panel">
+      <div class="documentation-tree" id="documentationTree">
+        <ul>
+          
+          <!-- Branch 1: Hobberman -->
+          <li class="tree-node">
+            <button class="tree-toggle" aria-expanded="true">
+              <span class="tree-arrow">▶</span>
+              <span class="folder-icon"><img src="./hobberman/media/buck.svg" alt="Hoberman Icon" style="width: 18px; height: 18px;"></span>
+              <span>Hobberman</span>
+            </button>
+            <ul class="tree-children">
+              <li class="tree-file">
+                <span class="file-icon"><img src="./hobberman/media/flower.svg" alt="Flower Icon" style="width: 18px; height: 18px;"></span>
+                <a href="./hobberman/pookkalam.html">Pookkalam</a>
+              </li>
+              <li class="tree-file">
+                <span class="file-icon"><img src="./hobberman/media/hex.svg" alt="Hex Icon" style="width: 18px; height: 18px;"></span>
+                <a href="./hobberman/hex.html">Hexagon</a>
+              </li>
+              <li class="tree-file">
+                <span class="file-icon"><img src="./hobberman/media/clock.svg" alt="Clock Icon" style="width: 18px; height: 18px;"></span>
+                <a href="./hobberman/clock.html">Clock</a>
+              </li>
+            </ul>
+          </li>
 
-    
-    
-    <li class="tree-node">
-      <button class="tree-toggle" aria-expanded="false">
-        <span class="tree-arrow">▶</span>
-        <span class="folder-icon">📁</span>
-        <span>Kinematics</span>
-      </button>
-      <ul class="tree-children" hidden>
-        <li class="tree-file">
-          <span class="file-icon">📄</span>
-          <a href="./core_h/core_h.html">Core_h</a>
-        </li>
-        <li class="tree-file">
-          <span class="file-icon">📄</span>
-          <a href="#">Core_PP</a>
-        </li>
-        <li class="tree-file">
-          <span class="file-icon">📄</span>
-          <a href="#">Core_xyz?</a>
-        </li>
-      </ul>
-    </li>
+          <!-- Branch 2: Kinematics -->
+          <li class="tree-node">
+            <button class="tree-toggle" aria-expanded="true">
+              <span class="tree-arrow">▶</span>
+              <span class="folder-icon"><img src="./media/kinematics.svg" alt="Kinematics Icon" style="width: 18px; height: 18px;"></span>
+              <span>Kinematics</span>
+            </button>
+            <ul class="tree-children">
+              <li class="tree-file">
+                <span class="file-icon">📄</span>
+                <a href="./kinematics/core_h/core_h.html">Core_h</a>
+              </li>
+              <li class="tree-file">
+                <span class="file-icon">📄</span>
+                <a href="./kinematics/core-PP.html">Core-PP</a>
+              </li>
+              <li class="tree-file">
+                <span class="file-icon">📄</span>
+                <a href="./kinematics/0-Drive/1-s2.0-S1110016824001182-main.pdf" target="_blank" rel="noopener noreferrer">Core_xyz?</a>
+              </li>
+            </ul>
+          </li>
 
-    
-    
-    <li class="tree-node">
-      <button class="tree-toggle" aria-expanded="false">
-        <span class="tree-arrow">▶</span>
-        <span class="folder-icon">📁</span>
-        <span>Machines</span>
-      </button>
-      <ul class="tree-children" hidden>
-        <li class="tree-file">
-          <span class="file-icon">📄</span>
-          <a href="./flatbed_cutter/flatbed_cutter.html">Urumi</a>
-        </li>
-        <li class="tree-file">
-          <span class="file-icon">📄</span>
-          <a href="./projects/max_a3.html">Max-A3</a>
-        </li>
-      </ul>
-    </li>
-  </ul>
-</div>
+          <!-- Branch 3: Machines -->
+          <li class="tree-node">
+            <button class="tree-toggle" aria-expanded="true">
+              <span class="tree-arrow">▶</span>
+              <span class="folder-icon"><img src="./media/gears.svg" alt="Machines Icon" style="width: 18px; height: 18px;"></span>
+              <span>Machines</span>
+            </button>
+            <ul class="tree-children">
+              <li class="tree-file">
+                <span class="file-icon">📄</span>
+                <a href="./machines/flatbed_cutter/flatbed_cutter.html">Urumi</a>
+              </li>
+              <li class="tree-file">
+                <span class="file-icon">📄</span>
+                <a href="./machines/max_a3/max_a3.html">Max-A3</a>
+              </li>
+              <li class="tree-file">
+                <span class="file-icon">📄</span>
+                <a href="./machines/mini_plotter/mini_plotter.html">Mini Plotter</a>
+              </li>
+            </ul>
+          </li>
 
-    
+        </ul>
+      </div>
+    </section>
 
-</div>
-  
-<script src="script.js"></script>
+  </main>
 
+  <!-- Footer -->
+  <footer>
+    <div class="footer-inner">
+      <div>
+        <strong>FORGE</strong> &mdash; Built with curiosity and fabrication rigor.
+      </div>
+      <div class="footer-links">
+        <a href="./kinematics/core_h/core_h.html">Core_h</a>
+        <a href="./kinematics/core-PP.html">Core-PP</a>
+        <a href="./hobberman/pookkalam.html">Pookkalam</a>
+        <a href="./machines/flatbed_cutter/flatbed_cutter.html">Urumi</a>
+        <a href="./machines/max_a3/max_a3.html">Max-A3</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./script.js"></script>
 </body>
 </html>

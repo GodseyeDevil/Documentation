@@ -1,100 +1,124 @@
- function updateMargin() {
-      const screenWidth = window.innerWidth;
+/**
+ * FORGE Documentation Platform - Dynamic Core Engine
+ * Handles Tree State Persistence & Active Navigation
+ */
 
-      const minScreen = 576;     // mobile breakpoint
-      const maxScreen = 1920;    // large desktop
-
-      const minMargin = 2;       // 2%
-      const maxMargin = 30;      // 30%
-
-      // Clamp screen width between minScreen and maxScreen
-      const clampedWidth = Math.max(minScreen, Math.min(screenWidth, maxScreen));
-
-      // Calculate smooth ratio
-      const ratio = (clampedWidth - minScreen) / (maxScreen - minScreen);
-
-      // Linear interpolation
-      const marginValue = minMargin + ratio * (maxMargin - minMargin);
-
-      document.body.style.marginLeft = marginValue + "%";
-      document.body.style.marginRight = marginValue + "%";
-    }
-
-    window.addEventListener("resize", updateMargin);
-    window.addEventListener("load", updateMargin);
-
-
-
-
-    function toggleTree(element) {
-
-    const parent = element.parentElement;
-
-    parent.classList.toggle("open");
-    element.classList.toggle("open");
-
-}
-
-
-
-
-
-document.querySelectorAll(
-  "#documentationTree .tree-toggle"
-).forEach((button) => {
-  button.addEventListener("click", () => {
-    const children = button.nextElementSibling;
-
-    // Only toggle folders that contain a child list
-    if (!children || !children.classList.contains("tree-children")) {
-      return;
-    }
-
-    const isExpanded =
-      button.getAttribute("aria-expanded") === "true";
-
-    button.setAttribute(
-      "aria-expanded",
-      String(!isExpanded)
-    );
-
-    children.hidden = isExpanded;
-
-    const arrow = button.querySelector(".tree-arrow");
-
-    if (arrow) {
-      arrow.textContent = isExpanded ? "▶" : "▼";
-    }
-  });
+document.addEventListener("DOMContentLoaded", () => {
+  initTreeNavigation();
+  highlightActivePage();
 });
 
+/* ==========================================================================
+   1. Documentation Tree Navigation & State Persistence
+   ========================================================================== */
+function initTreeNavigation() {
+  const tree = document.getElementById("documentationTree");
+  if (!tree) return;
 
+  const storageKey = "forge_tree_expanded_nodes";
+  let expandedSet = new Set();
 
+  try {
+    const saved = localStorage.getItem(storageKey);
+    if (saved) {
+      expandedSet = new Set(JSON.parse(saved));
+    }
+  } catch (e) {
+    console.warn("Storage access restricted", e);
+  }
 
+  const toggleButtons = tree.querySelectorAll(".tree-toggle");
 
-function calculateMotion(deltaAA, deltaAB) {
-  const deltaX = (deltaAA + deltaAB) / 2;
-  const deltaY = (deltaAA - deltaAB) / 2;
+  toggleButtons.forEach((button, index) => {
+    const children = button.nextElementSibling;
+    if (!children || !children.classList.contains("tree-children")) return;
 
-  return {
-    deltaX,
-    deltaY
-  };
+    // Identify node by label or fallback to index
+    const labelSpan = button.querySelector("span:not(.tree-arrow):not(.folder-icon)");
+    const nodeId = labelSpan ? labelSpan.textContent.trim() : `node_${index}`;
+
+    // Restore state if saved previously
+    if (expandedSet.has(nodeId)) {
+      button.setAttribute("aria-expanded", "true");
+      children.hidden = false;
+    }
+
+    // Toggle event
+    button.addEventListener("click", () => {
+      const isExpanded = button.getAttribute("aria-expanded") === "true";
+      const nextState = !isExpanded;
+
+      button.setAttribute("aria-expanded", String(nextState));
+      children.hidden = !nextState;
+
+      if (nextState) {
+        expandedSet.add(nodeId);
+      } else {
+        expandedSet.delete(nodeId);
+      }
+
+      try {
+        localStorage.setItem(storageKey, JSON.stringify([...expandedSet]));
+      } catch (e) {}
+    });
+  });
+
+  // Global Expand All / Collapse All controls
+  const expandAllBtn = document.getElementById("btnExpandAll");
+  const collapseAllBtn = document.getElementById("btnCollapseAll");
+
+  if (expandAllBtn) {
+    expandAllBtn.addEventListener("click", () => {
+      toggleButtons.forEach((button) => {
+        const children = button.nextElementSibling;
+        if (children && children.classList.contains("tree-children")) {
+          button.setAttribute("aria-expanded", "true");
+          children.hidden = false;
+        }
+      });
+    });
+  }
+
+  if (collapseAllBtn) {
+    collapseAllBtn.addEventListener("click", () => {
+      toggleButtons.forEach((button) => {
+        const children = button.nextElementSibling;
+        if (children && children.classList.contains("tree-children")) {
+          button.setAttribute("aria-expanded", "false");
+          children.hidden = true;
+        }
+      });
+    });
+  }
 }
 
-function calculateActuators(deltaX, deltaY) {
-  const deltaAA = deltaX + deltaY;
-  const deltaAB = deltaX - deltaY;
+/* ==========================================================================
+   2. Active Page Highlighting & Breadcrumbs
+   ========================================================================== */
+function highlightActivePage() {
+  const currentPath = window.location.pathname.replace(/\/$/, "");
+  const links = document.querySelectorAll(".documentation-tree a");
 
-  return {
-    deltaAA,
-    deltaAB
-  };
+  links.forEach((link) => {
+    const href = link.getAttribute("href");
+    if (!href || href === "#") return;
+
+    // Check match
+    if (window.location.href.includes(href) || currentPath.endsWith(href.replace("./", ""))) {
+      const parentLi = link.closest(".tree-file");
+      if (parentLi) {
+        parentLi.classList.add("active");
+        let parentBranch = parentLi.closest(".tree-children");
+        while (parentBranch) {
+          parentBranch.hidden = false;
+          const toggle = parentBranch.previousElementSibling;
+          if (toggle && toggle.classList.contains("tree-toggle")) {
+            toggle.setAttribute("aria-expanded", "true");
+          }
+          const grand = parentBranch.closest(".tree-node");
+          parentBranch = grand ? grand.parentElement.closest(".tree-children") : null;
+        }
+      }
+    }
+  });
 }
-
-// Example
-console.log(calculateMotion(100, 60));
-// { deltaX: 80, deltaY: 20 }
-
-console.log(calculateActuators(80, 20));
-// { deltaAA: 100, deltaAB: 60 }

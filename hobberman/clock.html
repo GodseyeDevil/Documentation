@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Kinetic Clock Mechanism - Concentric planetary Hoberman timekeeping system with planetary carriers.">
+  <title>Clock // Concentric Planetary Hoberman Mechanism</title>
+  <link rel="icon" type="image/x-icon" href="../media/favicon.svg">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+  <!-- Top Sticky Navigation -->
+  <nav id="navbar">
+    <div class="nav-inner">
+      <a href="../index.html" class="brand-link">
+        <img src="../docs/makora.svg" alt="Home">
+        <span>FORGE</span>
+      </a>
+    </div>
+  </nav>
+
+  <main class="site-container">
+    <header style="margin-top: 1.5rem;">
+      <h1>Kinetic Clock</h1>
+      <p style="font-size: 1.15rem; color: var(--text-muted); margin-top: -0.2rem;">
+        Concentric three-ring planetary carrier timekeeping mechanism driven by a single mechanical actuator.
+      </p>
+    </header>
+
+    <article class="hero-card">
+      <p>
+        After designing the pookkalam and the hex, I decided to build a clock. I had already designed several rotational systems incorporating a Hoberman-inspired mechanism, but instead of random movements, I wanted to give them a purpose. The idea was to create a clock with three concentric rings: the innermost ring for seconds, the middle for minutes, and the outermost for hours.
+      </p>
+    </article>
+
+    <!-- Video Showcase -->
+    <div style="margin: 2rem 0; text-align: center;">
+      <video autoplay muted loop playsinline controls style="max-width: 640px; width: 100%; border-radius: 14px; box-shadow: var(--shadow-md); border: 1px solid var(--border-subtle);">
+        <source src="./media/clock.mp4" type="video/mp4">
+        Your browser does not support HTML5 video.
+      </video>
+      <p style="font-size: 0.85rem; color: var(--text-dim); margin-top: -0.5rem;">Synchronized planetary carrier gear train and concentric linkage simulation</p>
+    </div>
+
+    <p>
+      Each of these rings acts as an independent planetary carrier. This is a major upgrade from my pookkalam design, where the planets were stationary. In this clock, the planets actually work as carriers, driving the mechanism around the circle. Because of this, the clock doesn't have traditional hands. Instead, it relies on rotating discs with different gears for the hours, minutes, and seconds. One specific gear on each ring is color-coded to act as the "hand," and its position tells the time.
+    </p>
+
+    <p>
+      I wanted to drive the entire mechanism with a single actuator. While it would have been much easier to just use three individual motors, I was determined to make it purely mechanical—don't ask me why, I just really wanted the challenge. My plan was to add expanding and contracting links directly onto the planetary carriers tracking the time.
+    </p>
+
+    <p>
+      The concept was straightforward, but the execution was an incredibly fun puzzle. Because the system is so complex, the first step was sketching out the entire gear train. Connecting the individual planetary carriers to achieve the exact gear ratios was highly rewarding. By the end of it, I had gotten really good at calculating planetary gear systems and defining the precise RPM for every component.
+    </p>
+
+    <p>
+      However, once the design was finished, I wasn't fully satisfied. I realized that to accurately hit those precise gear ratios, I actually need a high-reduction gearbox, like a cycloidal drive or a strain wave gear. So, that’s exactly what I’m working on now.
+    </p>
+
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <div><strong>FORGE</strong> &mdash; Kinetic Clock Mechanism Documentation</div>
+      <div class="footer-links">
+        <a href="../index.html">← Return Home</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../script.js"></script>
+</body>
+</html>

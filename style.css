@@ -1,229 +1,559 @@
-body {
-    font-family: Times New Roman, serif;
-    font-size: 16px;
-    line-height: 1.5;
-   
-    background-color: #1f1d1d;
-    padding: 0;
-  }
+/* ==========================================================================
+   FORGE - Interactive Engineering & Kinetic Documentation Design System
+   Obsidian & Crimson Edition (Blackish-Red Theme)
+   ========================================================================== */
 
-body {
-  margin: 0 30%;
-}
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@300;400;500;600;700;800&display=swap');
 
-@media (max-width: 576px) {
-  body {
-    margin: 0 2%;
-  }
-}
-
-
-
-
+:root {
+  /* Color Palette - Blackish Red Obsidian Aesthetic */
+  --bg-dark: #090405;
+  --bg-surface: #120709;
+  --bg-surface-elevated: #1a0b0e;
+  --bg-glass: rgba(18, 7, 9, 0.82);
   
-  a {
-    text-decoration: none;
-    color: #FF2400; 
-  }a:hover {
-    color: #F0FFFF;
-  }
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-glow: rgba(255, 42, 75, 0.38);
+  --border-focus: #ff2a4b;
 
-  p {
-    color: #FFFFF0;
-    text-align: justify;
+  --text-main: #f6eff1;
+  --text-muted: #9e8a8e;
+  --text-dim: #6a5357;
 
-  }
-  /* style.css */
-li {
-  color: #cfaeae;
-  
+  /* Red & Crimson Accents */
+  --accent-red: #ff2a4b;
+  --accent-crimson: #c51636;
+  --accent-ruby: #ff4d6d;
+  --accent-coral: #ff758f;
+  --accent-rose: #ff3366;
+  --accent-amber: #ff9f43;
+  --accent-violet: #d946ef;
+
+  /* Backward Compatibility Aliases for components referencing legacy tokens */
+  --accent-emerald: var(--accent-red);
+  --accent-cyan: var(--accent-ruby);
+
+  /* Documentation Tree Variables */
+  --tree-line: rgba(255, 42, 75, 0.28);
+  --tree-line-active: #ff2a4b;
+  --tree-hover: rgba(255, 42, 75, 0.1);
+  --tree-item-bg: rgba(255, 255, 255, 0.02);
+
+  /* Shadows */
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.55);
+  --shadow-md: 0 8px 28px rgba(0, 0, 0, 0.7);
+  --shadow-glow: 0 0 24px rgba(255, 42, 75, 0.25);
+  --shadow-glow-intense: 0 0 36px rgba(255, 42, 75, 0.45);
+
+  /* Typography */
+  --font-sans: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
 }
-  h1{color: #FFFFF0;}
-  h2{color: #FFFFF0;}
-  h3{color: #FFFFF0;}
 
-
-
-  #navbar p {
-    font-size: 25px;
-    text-align: right;
+/* ==========================================================================
+   Base & Reset
+   ========================================================================== */
+*, *::before, *::after {
+  box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+  color-scheme: dark;
+}
 
+body {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.7;
+  color: var(--text-main);
+  background-color: var(--bg-dark);
+  background-image: 
+    radial-gradient(circle at 18% 12%, rgba(255, 42, 75, 0.08) 0%, transparent 45%),
+    radial-gradient(circle at 82% 58%, rgba(180, 15, 45, 0.06) 0%, transparent 45%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+  background-attachment: fixed;
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
 
+/* Selection & Focus */
+::selection {
+  background: rgba(255, 42, 75, 0.35);
+  color: #ffffff;
+}
 
+:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
 
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
 
-/* Documentation tree */
-.documentation-tree {
-  --tree-line: #2dff03;
-  --tree-text: inherit;
-  --tree-hover: rgba(128, 128, 128, 0.12);
+::-webkit-scrollbar-track {
+  background: var(--bg-dark);
+}
 
-  color: var(--tree-text);
-  font-family: inherit;
-  font-size: 20px;
+::-webkit-scrollbar-thumb {
+  background: #240e13;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 42, 75, 0.2);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-crimson);
+}
+
+/* ==========================================================================
+   Layout Containers
+   ========================================================================== */
+.site-container,
+.content {
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 0 1.5rem 4rem;
+  flex: 1;
+}
+
+/* ==========================================================================
+   Navigation Bar
+   ========================================================================== */
+nav, #navbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  background: var(--bg-glass);
+  border-bottom: 1px solid var(--border-subtle);
+  transition: all 0.3s ease;
+  font-size: 1.5rem;
+}
+
+nav .nav-inner, #navbar {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 0.85rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+#navbar p {
+  margin: 0;
+  font-size: 1.65rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+.brand-link, #navbar a {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 1.5rem;
+  color: var(--text-main);
+  text-decoration: none;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.brand-link:hover, #navbar a:hover {
+  color: var(--accent-red);
+  transform: translateY(-1px);
+}
+
+.brand-link img, #navbar img {
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  filter: drop-shadow(0 0 8px rgba(255, 42, 75, 0.55));
+  transition: transform 0.3s ease, filter 0.3s ease;
+}
+
+.brand-link:hover img, #navbar a:hover img {
+  transform: rotate(45deg);
+  filter: drop-shadow(0 0 12px rgba(255, 42, 75, 0.8));
+}
+
+/* ==========================================================================
+   Typography & Headers
+   ========================================================================== */
+h1, h2, h3, h4 {
+  font-family: var(--font-sans);
+  color: var(--text-main);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+h1 {
+  font-size: clamp(2.2rem, 5vw, 3.2rem);
+  margin: 2rem 0 0.8rem;
+  background: linear-gradient(135deg, #ffffff 40%, var(--accent-red) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  display: inline-block;
+}
+
+h2 {
+  font-size: 1.7rem;
+  margin-top: 2rem;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 0.5rem;
+}
+
+h3 {
+  font-size: 1.3rem;
+  margin-top: 1.5rem;
+}
+
+header > p,
+.page-subtitle {
+  color: var(--text-muted);
+}
+
+p {
+  color: var(--text-muted);
+  font-size: 1.05rem;
+  margin-bottom: 1.4rem;
   line-height: 1.8;
-  background: transparent;
-  width: fit-content;
-  max-width: 100%;
-  margin-left: 20%;
-  Font 
 }
 
-/* Remove default list styling */
+p strong {
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+p em {
+  color: var(--accent-ruby);
+  font-style: normal;
+}
+
+a {
+  color: var(--accent-ruby);
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.2s ease, text-decoration-color 0.2s ease, border-color 0.2s ease;
+  border-bottom: 1px dotted rgba(255, 77, 109, 0.45);
+}
+
+a:hover {
+  color: #fff;
+  border-bottom-color: var(--accent-red);
+}
+
+/* ==========================================================================
+   Hero & Intro Card
+   ========================================================================== */
+.hero-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 1.8rem 2rem;
+  margin: 1.5rem 0 2.5rem;
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.hero-card:hover {
+  border-color: rgba(255, 42, 75, 0.35);
+  box-shadow: var(--shadow-md), var(--shadow-glow);
+}
+
+.hero-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 100%;
+  background: linear-gradient(to bottom, var(--accent-red), var(--accent-crimson));
+  box-shadow: 0 0 10px rgba(255, 42, 75, 0.35);
+}
+
+.hero-quote {
+  font-size: 1.08rem;
+  line-height: 1.8;
+  color: #e5d8db;
+  margin: 0;
+}
+
+/* ==========================================================================
+   Tree Explorer Section
+   ========================================================================== */
+.explorer-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 1.5rem;
+  margin-bottom: 2.5rem;
+  box-shadow: var(--shadow-md);
+  transition: border-color 0.3s ease;
+}
+
+.explorer-panel:hover {
+  border-color: rgba(255, 42, 75, 0.22);
+}
+
+.explorer-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 1.25rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.explorer-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--text-main);
+  margin: 0;
+}
+
+.explorer-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-ctrl {
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-ctrl:hover {
+  background: rgba(255, 42, 75, 0.12);
+  color: #ffffff;
+  border-color: rgba(255, 42, 75, 0.4);
+}
+
+/* ==========================================================================
+   Documentation Tree
+   ========================================================================== */
+.documentation-tree {
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: 0.98rem;
+  line-height: 1.6;
+  width: 100%;
+  margin: 0;
+  user-select: none;
+}
+
 .documentation-tree ul {
   list-style: none;
   margin: 0;
-  padding-left: 22px;
+  padding-left: 20px;
 }
 
-/* Root level */
 .documentation-tree > ul {
   padding-left: 0;
 }
 
-/* Each tree branch */
 .documentation-tree li {
   position: relative;
-  margin: 0;
-  padding: 2px 0;
+  margin: 4px 0;
 }
 
-/* Vertical connector lines */
+/* Connector Lines */
 .documentation-tree .tree-children {
   position: relative;
-  margin-left: 7px;
-  padding-left: 22px;
-  border-left: 3px solid var(--tree-line);
+  margin-left: 12px;
+  padding-left: 20px;
+  border-left: 2px solid var(--tree-line);
+  transition: border-color 0.2s ease;
 }
 
-/* Horizontal connector lines */
+.documentation-tree .tree-children:hover {
+  border-left-color: var(--tree-line-active);
+}
+
 .documentation-tree .tree-children > li::before {
   content: "";
   position: absolute;
-  left: -22px;
-  top: 17px;
-  width: 21px;
-  border-top: 3px solid var(--tree-line);
+  left: -20px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  border-top: 2px solid var(--tree-line);
+  transition: border-color 0.2s ease;
 }
 
-/* Hide connector for collapsed branches */
+.documentation-tree .tree-children > li:hover::before {
+  border-top-color: var(--tree-line-active);
+}
+
 .documentation-tree ul[hidden] {
   display: none;
 }
 
-/* Folder toggle */
+/* Folder Toggle Button */
 .documentation-tree .tree-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 3px 7px;
-  margin-left: -7px;
-
-  border: none;
-  border-radius: 4px;
-  background: transparent;
-  color: inherit;
-
-  font: inherit;
-  text-align: left;
+  gap: 10px;
+  padding: 7px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--tree-item-bg);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: 0.98rem;
+  font-weight: 600;
   cursor: pointer;
+  width: 100%;
+  text-align: left;
+  transition: all 0.2s ease;
 }
 
-/* Expand/collapse arrow */
+.documentation-tree .tree-toggle:hover {
+  background: var(--tree-hover);
+  border-color: rgba(255, 42, 75, 0.3);
+  color: #fff;
+}
+
 .documentation-tree .tree-arrow {
-  display: inline-block;
-  width: 12px;
-  font-size: 10px;
-  color: var(--tree-line);
-  transition: transform 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  font-size: 11px;
+  color: var(--accent-red);
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Folder and file icons */
+.documentation-tree .tree-toggle[aria-expanded="true"] .tree-arrow {
+  transform: rotate(90deg);
+}
+
 .documentation-tree .folder-icon,
 .documentation-tree .file-icon {
-  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  font-size: 16px;
+  line-height: 1;
   flex-shrink: 0;
 }
 
-/* Document links */
+.documentation-tree .folder-icon img,
+.documentation-tree .file-icon img {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  display: block;
+  object-fit: contain;
+  vertical-align: middle;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+}
+
+/* File Links in Tree */
 .documentation-tree .tree-file {
   display: flex;
   align-items: center;
-  gap: 7px;
-  min-height: 28px;
+  gap: 8px;
+  min-height: 36px;
+  padding: 2px 4px;
 }
 
 .documentation-tree .tree-file a {
-  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-muted);
   text-decoration: none;
-  padding: 2px 7px;
-  border-radius: 4px;
+  border-bottom: none;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-weight: 500;
+  transition: all 0.2s ease;
 }
 
-/* Hover effects without a surrounding box */
-.documentation-tree .tree-toggle:hover,
 .documentation-tree .tree-file a:hover {
+  color: var(--accent-ruby);
   background: var(--tree-hover);
+  transform: translateX(4px);
 }
 
-/* Keyboard focus */
-.documentation-tree button:focus-visible,
-.documentation-tree a:focus-visible {
-  outline: 2px solid #6b9eff;
-  outline-offset: 2px;
+.documentation-tree .tree-file.active a {
+  color: var(--accent-ruby);
+  background: rgba(255, 42, 75, 0.12);
+  border: 1px solid rgba(255, 42, 75, 0.32);
+  box-shadow: 0 0 12px rgba(255, 42, 75, 0.15);
 }
 
-/* Mobile responsiveness */
-@media (max-width: 600px) {
-  .documentation-tree {
-    font-size: 13px;
-  }
-
-  .documentation-tree ul {
-    padding-left: 17px;
-  }
-
-  .documentation-tree .tree-children {
-    padding-left: 17px;
-  }
-
-  .documentation-tree .tree-children > li::before {
-    left: -17px;
-    width: 16px;
-  }
-}
-
-
-
-
-
+/* ==========================================================================
+   Equations & Math Box
+   ========================================================================== */
 .equations {
-  font-family: Arial, sans-serif;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 24px;
+  margin: 24px 0;
   text-align: center;
-  color: #ffffff;
-  padding: 20px;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.3s ease;
 }
 
-.equations h3 {
-  font-size: 16px;
-  font-weight: normal;
-  margin-bottom: 24px;
+.equations:hover {
+  border-color: rgba(255, 42, 75, 0.25);
 }
 
 .equation {
-  font-size: 18px;
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
   margin: 16px 0;
-  line-height: 1.8;
+  line-height: 2;
+  color: var(--text-main);
 }
 
 .red {
-  color: #ff526b;
+  color: var(--accent-red);
+  font-weight: 600;
 }
 
 .blue {
-  color: #25cfff;
+  color: var(--accent-coral);
+  font-weight: 600;
 }
 
 .fraction {
@@ -232,26 +562,116 @@ li {
   vertical-align: middle;
   text-align: center;
   font-size: 0.85em;
-  line-height: 1.2;
-  margin: 0 4px;
+  line-height: 1.1;
+  margin: 0 6px;
 }
 
 .fraction span:first-child {
-  border-bottom: 1px solid currentColor;
-  padding: 0 5px 2px;
+  border-bottom: 2px solid currentColor;
+  padding: 0 4px 2px;
 }
 
 .fraction span:last-child {
   padding-top: 2px;
 }
 
-@media (max-width: 600px) {
-  .equation {
-    font-size: 14px;
-  }
-
-  .equations {
-    padding: 12px;
-  }
+/* ==========================================================================
+   Media: Images, Videos, Embeds
+   ========================================================================== */
+img, video, iframe {
+  max-width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-md);
+  margin: 1.5rem 0;
+  transition: border-color 0.3s ease;
 }
 
+img:hover, video:hover, iframe:hover {
+  border-color: rgba(255, 42, 75, 0.25);
+}
+
+video {
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+iframe {
+  display: block;
+  border: 1px solid var(--border-subtle);
+  background: #000;
+}
+
+/* ==========================================================================
+   Footer
+   ========================================================================== */
+footer {
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  padding: 2rem 1.5rem;
+  margin-top: auto;
+  color: var(--text-dim);
+  font-size: 0.9rem;
+}
+
+.footer-inner {
+  max-width: 880px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.footer-links {
+  display: flex;
+  gap: 16px;
+}
+
+.footer-links a {
+  color: var(--text-muted);
+  border: none;
+  font-size: 0.85rem;
+  transition: color 0.2s ease;
+}
+
+.footer-links a:hover {
+  color: var(--accent-red);
+}
+
+/* ==========================================================================
+   Responsive Adaptations
+   ========================================================================== */
+@media (max-width: 600px) {
+  .site-container, .content {
+    padding: 0 1rem 3rem;
+  }
+  
+  .hero-card {
+    padding: 1.25rem;
+  }
+
+  .explorer-panel {
+    padding: 1rem;
+  }
+
+  .documentation-tree {
+    font-size: 0.92rem;
+  }
+
+  .documentation-tree ul {
+    padding-left: 14px;
+  }
+
+  .documentation-tree .tree-children {
+    padding-left: 14px;
+    margin-left: 8px;
+  }
+
+  .documentation-tree .tree-children > li::before {
+    left: -14px;
+    width: 12px;
+  }
+}
