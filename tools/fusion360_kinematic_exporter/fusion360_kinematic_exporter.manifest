@@ -1,0 +1,11 @@
+{
+  "autodeskProduct": "Fusion",
+  "type": "script",
+  "author": "FORGE Documentation",
+  "description": {
+    "": "Exports resting STL meshes and per-frame joint kinematic transform matrices (motion.json) for interactive Three.js scroll-driven playback."
+  },
+  "version": "1.0.0",
+  "supportedOS": "windows|mac",
+  "editEnabled": true
+}

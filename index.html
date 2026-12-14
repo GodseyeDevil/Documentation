@@ -1,20 +1,26 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme-page="index">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Forge - A personal workspace and documentation of kinetic mechanisms, machines, and kinematics by GodseyeDevil.">
+  <meta name="description"
+    content="Forge - A personal workspace and documentation of kinetic mechanisms, machines, and kinematics by GodseyeDevil.">
   <title>Forge // Kinetic Engineering & Fabrication</title>
   <link rel="icon" type="image/x-icon" href="./media/favicon.svg">
+  <script>
+    (function(){try{var s=window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark",t=s,l=null,w=null;try{var r1=localStorage.getItem("forge_theme_state");if(r1)l=JSON.parse(r1)}catch(e){}try{if(window.name&&window.name.indexOf("forge_theme:")===0)w=JSON.parse(window.name.slice(12))}catch(e){}var d=(l&&w)?((w.ts||0)>(l.ts||0)?w:l):(w||l);if(d&&(d.theme==="light"||d.theme==="dark")&&(!d.sys||d.sys===s)){t=d.theme}else{var p=JSON.stringify({theme:t,sys:s,ts:Date.now()});try{localStorage.setItem("forge_theme_state",p)}catch(e){}try{window.name="forge_theme:"+p}catch(e){}}document.documentElement.setAttribute("data-theme",t)}catch(e){}})();
+  </script>
   <link rel="stylesheet" href="./style.css">
 </head>
+
 <body>
 
   <!-- Top Sticky Navigation -->
   <nav id="navbar">
     <div class="nav-inner">
       <a href="./index.html" class="brand-link" id="navHomeLink">
-        <img src="./docs/makora.svg" alt="Forge Wheel Logo">
+        <span class="logo-spinner"><img src="./docs/makora.svg" alt="Forge Wheel Logo"></span>
         <span>FORGE</span>
       </a>
     </div>
@@ -22,7 +28,7 @@
 
   <!-- Main Content Container -->
   <main class="site-container">
-    
+
     <!-- Hero / Intro Section -->
     <header style="margin-top: 1.5rem;">
       <h1 id="pageTitle">FORGE</h1>
@@ -30,39 +36,55 @@
 
     <section class="hero-card">
       <p class="hero-quote">
-        This is my personal workspace, a place where I chronicle my creative journey. I'm passionate about 
-        both creation and destruction. Some might call it <em>'testing limits,'</em> and they're not entirely wrong. 
+        This is my personal workspace, a place where I chronicle my creative journey. I'm passionate about
+        both creation and destruction. Some might call it <em>'testing limits,'</em> and they're not entirely wrong.
         I enjoy pushing boundaries in everything I do.
       </p>
       <p class="hero-quote" style="margin-top: 1rem;">
-        I'm not one for nostalgia. I'll dismantle a project without hesitation if it means salvaging useful parts. 
-        It's the process of building that excites me, not just the finished artifact. If a project doesn't teach me something new, it risks becoming tedious.
+        I'm not one for nostalgia. I'll dismantle a project without hesitation if it means salvaging useful parts.
+        It's the process of building that excites me, not just the finished artifact. If a project doesn't teach me
+        something new, it risks becoming tedious.
       </p>
     </section>
 
-    <!-- Documentation Tree -->
+    <!-- Documentation Tree & Playground -->
     <section class="explorer-panel">
-      <div class="documentation-tree" id="documentationTree">
+      <div class="explorer-header">
+        <div class="explorer-tabs" role="tablist" aria-label="Project view">
+          <button type="button" class="explorer-tab active" role="tab" aria-selected="true" data-explorer-tab="list">
+            List
+          </button>
+          <button type="button" class="explorer-tab" role="tab" aria-selected="false" data-explorer-tab="playground">
+            Playground
+          </button>
+        </div>
+      </div>
+
+      <div class="documentation-tree" id="documentationTree" role="tabpanel">
         <ul>
-          
+
           <!-- Branch 1: Hobberman -->
           <li class="tree-node">
             <button class="tree-toggle" aria-expanded="true">
               <span class="tree-arrow">▶</span>
-              <span class="folder-icon"><img src="./hobberman/media/buck.svg" alt="Hoberman Icon" style="width: 18px; height: 18px;"></span>
+              <span class="folder-icon"><img src="./hobberman/media/buck.svg" alt="Hoberman Icon"
+                  style="width: 18px; height: 18px;"></span>
               <span>Hobberman</span>
             </button>
             <ul class="tree-children">
               <li class="tree-file">
-                <span class="file-icon"><img src="./hobberman/media/flower.svg" alt="Flower Icon" style="width: 18px; height: 18px;"></span>
-                <a href="./hobberman/pookkalam.html">Pookkalam</a>
+                <span class="file-icon"><img src="./hobberman/media/flower.svg" alt="Flower Icon"
+                    style="width: 18px; height: 18px;"></span>
+                <a href="./hobberman/pookkalam.html">Virinjonam</a>
               </li>
               <li class="tree-file">
-                <span class="file-icon"><img src="./hobberman/media/hex.svg" alt="Hex Icon" style="width: 18px; height: 18px;"></span>
+                <span class="file-icon"><img src="./hobberman/media/hex.svg" alt="Hex Icon"
+                    style="width: 18px; height: 18px;"></span>
                 <a href="./hobberman/hex.html">Hexagon</a>
               </li>
               <li class="tree-file">
-                <span class="file-icon"><img src="./hobberman/media/clock.svg" alt="Clock Icon" style="width: 18px; height: 18px;"></span>
+                <span class="file-icon"><img src="./hobberman/media/clock.svg" alt="Clock Icon"
+                    style="width: 18px; height: 18px;"></span>
                 <a href="./hobberman/clock.html">Clock</a>
               </li>
             </ul>
@@ -72,7 +94,8 @@
           <li class="tree-node">
             <button class="tree-toggle" aria-expanded="true">
               <span class="tree-arrow">▶</span>
-              <span class="folder-icon"><img src="./media/kinematics.svg" alt="Kinematics Icon" style="width: 18px; height: 18px;"></span>
+              <span class="folder-icon"><img src="./media/kinematics.svg" alt="Kinematics Icon"
+                  style="width: 18px; height: 18px;"></span>
               <span>Kinematics</span>
             </button>
             <ul class="tree-children">
@@ -86,7 +109,11 @@
               </li>
               <li class="tree-file">
                 <span class="file-icon">📄</span>
-                <a href="./kinematics/0-Drive/1-s2.0-S1110016824001182-main.pdf" target="_blank" rel="noopener noreferrer">Core_xyz?</a>
+                <a href="./kinematics/core_xyz/core-XYZ0.html">Core-XYZ₀</a>
+              </li>
+              <li class="tree-file">
+                <span class="file-icon">📄</span>
+                <a href="./kinematics/0-Drive/0-Drive.html">0-Drive</a>
               </li>
             </ul>
           </li>
@@ -95,7 +122,8 @@
           <li class="tree-node">
             <button class="tree-toggle" aria-expanded="true">
               <span class="tree-arrow">▶</span>
-              <span class="folder-icon"><img src="./media/gears.svg" alt="Machines Icon" style="width: 18px; height: 18px;"></span>
+              <span class="folder-icon"><img src="./media/gears.svg" alt="Machines Icon"
+                  style="width: 18px; height: 18px;"></span>
               <span>Machines</span>
             </button>
             <ul class="tree-children">
@@ -116,6 +144,18 @@
 
         </ul>
       </div>
+
+      <div class="playground-grid" id="playgroundGrid" role="tabpanel" hidden>
+        <a href="./hobberman/playground.html" class="playground-card" data-preview-card="hexagon" data-hover-target="0.25">
+          <div class="playground-card-preview" id="previewHexagon"></div>
+          <div class="playground-card-title">Hexagon</div>
+        </a>
+
+        <a href="./hobberman/virinjonam.html" class="playground-card" data-preview-card="virinjonam" data-hover-target="0.05">
+          <div class="playground-card-preview" id="previewVirinjonam"></div>
+          <div class="playground-card-title">Virinjonam</div>
+        </a>
+      </div>
     </section>
 
   </main>
@@ -129,6 +169,8 @@
       <div class="footer-links">
         <a href="./kinematics/core_h/core_h.html">Core_h</a>
         <a href="./kinematics/core-PP.html">Core-PP</a>
+        <a href="./kinematics/core_xyz/core-XYZ0.html">Core-XYZ₀</a>
+        <a href="./kinematics/0-Drive/0-Drive.html">0-Drive</a>
         <a href="./hobberman/pookkalam.html">Pookkalam</a>
         <a href="./machines/flatbed_cutter/flatbed_cutter.html">Urumi</a>
         <a href="./machines/max_a3/max_a3.html">Max-A3</a>
@@ -137,5 +179,82 @@
   </footer>
 
   <script src="./script.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+    import { mountKinematicViewer } from './tools/fusion360_kinematic_exporter/kinematic-viewer.js';
+
+    let mounted = false;
+    const controllers = {};
+
+    async function initPlaygroundPreviews() {
+      if (mounted) return;
+      mounted = true;
+
+      const hexEl = document.getElementById('previewHexagon');
+      const virEl = document.getElementById('previewVirinjonam');
+
+      const tasks = [];
+      if (hexEl) {
+        tasks.push(
+          mountKinematicViewer(hexEl, {
+            motionUrl: './hobberman/media/motion.json',
+            basePath: './hobberman/media/',
+            sensitivity: 0.0005,
+            showHud: false,
+            interactiveCamera: false
+          }).then((ctrl) => {
+            controllers.hexagon = ctrl;
+          })
+        );
+      }
+
+      if (virEl) {
+        tasks.push(
+          mountKinematicViewer(virEl, {
+            motionUrl: './hobberman/virinjonam/motion-preview.json',
+            basePath: './hobberman/virinjonam/',
+            sensitivity: 0.0001,
+            showHud: false,
+            interactiveCamera: false
+          }).then((ctrl) => {
+            controllers.virinjonam = ctrl;
+          })
+        );
+      }
+
+      await Promise.all(tasks);
+    }
+
+    document.addEventListener('forge:playground-opened', initPlaygroundPreviews);
+
+    document.querySelectorAll('.playground-card[data-preview-card]').forEach((card) => {
+      const key = card.getAttribute('data-preview-card');
+      const hoverTarget = parseFloat(card.getAttribute('data-hover-target') || '0.05');
+
+      card.addEventListener('mouseenter', () => {
+        if (controllers[key]) {
+          controllers[key].setT(hoverTarget);
+        }
+      });
+
+      card.addEventListener('mouseleave', () => {
+        if (controllers[key]) {
+          controllers[key].setT(0);
+        }
+      });
+    });
+
+    if (window.location.hash === '#playground') {
+      initPlaygroundPreviews();
+    }
+  </script>
 </body>
+
 </html>

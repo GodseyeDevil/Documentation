@@ -1,0 +1,178 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 520" width="100%" height="100%" style="font-family: 'JetBrains Mono', 'Outfit', sans-serif;">
+  <defs>
+    <linearGradient id="cardGradXYZ" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#180a0e" />
+      <stop offset="100%" stop-color="#0c0406" />
+    </linearGradient>
+    <linearGradient id="loopA" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff4d6d" />
+      <stop offset="100%" stop-color="#c51636" />
+    </linearGradient>
+    <linearGradient id="loopB" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#60a5fa" />
+      <stop offset="100%" stop-color="#1d4ed8" />
+    </linearGradient>
+    <linearGradient id="loopC" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34d399" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+    <filter id="glowXYZ" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="4" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="840" height="520" rx="16" fill="url(#cardGradXYZ)" stroke="#3a1820" stroke-width="1.5" />
+
+  <!-- Technical Grid Accents -->
+  <g stroke="rgba(255, 42, 75, 0.05)" stroke-width="1">
+    <line x1="40" y1="0" x2="40" y2="520" />
+    <line x1="800" y1="0" x2="800" y2="520" />
+    <line x1="0" y1="60" x2="840" y2="60" />
+    <line x1="0" y1="460" x2="840" y2="460" />
+  </g>
+
+  <!-- Title Badge -->
+  <g transform="translate(40, 36)">
+    <rect x="0" y="0" width="135" height="24" rx="6" fill="rgba(255, 42, 75, 0.15)" stroke="#ff2a4b" stroke-width="1" />
+    <text x="67" y="16" fill="#ff4d6d" font-size="11" font-weight="600" text-anchor="middle" letter-spacing="1">CORE-XYZ₀ TOPOLOGY</text>
+    <text x="150" y="17" fill="#f6eff1" font-size="13" font-weight="500">Fully Balanced 3-Axis Capstan Cable Kinematics</text>
+  </g>
+
+  <!-- Main Isometric Diagram -->
+  <g transform="translate(50, 85)">
+    <!-- Chassis 3D Bounding Wireframe -->
+    <!-- Front Face -->
+    <rect x="70" y="70" width="340" height="250" rx="6" fill="none" stroke="#2e171c" stroke-width="1.5" stroke-dasharray="4,3" />
+    <!-- Back Face -->
+    <rect x="170" y="20" width="340" height="250" rx="6" fill="none" stroke="#221014" stroke-width="1.2" stroke-dasharray="4,3" />
+    <!-- Connecting Edges -->
+    <line x1="70" y1="70" x2="170" y2="20" stroke="#221014" stroke-width="1.2" stroke-dasharray="4,3" />
+    <line x1="410" y1="70" x2="510" y2="20" stroke="#221014" stroke-width="1.2" stroke-dasharray="4,3" />
+    <line x1="70" y1="320" x2="170" y2="270" stroke="#221014" stroke-width="1.2" stroke-dasharray="4,3" />
+    <line x1="410" y1="320" x2="510" y2="270" stroke="#221014" stroke-width="1.2" stroke-dasharray="4,3" />
+
+    <!-- Cartesian Coordinate Indicator -->
+    <g transform="translate(25, 305)">
+      <!-- Origin -->
+      <circle cx="0" cy="0" r="3" fill="#f6eff1" />
+      <!-- X axis -->
+      <line x1="0" y1="0" x2="35" y2="0" stroke="#ff4d6d" stroke-width="2" />
+      <polygon points="35,-3 42,0 35,3" fill="#ff4d6d" />
+      <text x="46" y="4" fill="#ff4d6d" font-size="11" font-weight="600">+X</text>
+      <!-- Y axis (depth isometric) -->
+      <line x1="0" y1="0" x2="22" y2="-16" stroke="#60a5fa" stroke-width="2" />
+      <polygon points="20,-18 28,-20 24,-13" fill="#60a5fa" />
+      <text x="32" y="-18" fill="#60a5fa" font-size="11" font-weight="600">+Y</text>
+      <!-- Z axis -->
+      <line x1="0" y1="0" x2="0" y2="-35" stroke="#34d399" stroke-width="2" />
+      <polygon points="-3,-35 0,-42 3,-35" fill="#34d399" />
+      <text x="-4" y="-46" fill="#34d399" font-size="11" font-weight="600">+Z</text>
+    </g>
+
+    <!-- Stationary Capstan Actuator Units (Bottom corners of frame) -->
+    <!-- Motor A (Left Front) -->
+    <g transform="translate(60, 310)">
+      <rect x="-14" y="0" width="28" height="28" rx="4" fill="#2a0d13" stroke="#ff2a4b" stroke-width="1.5" />
+      <circle cx="0" cy="14" r="8" fill="#3d121c" stroke="#ff4d6d" stroke-width="1.5" />
+      <text x="0" y="42" fill="#ff4d6d" font-size="10" font-weight="600" text-anchor="middle">MOTOR A</text>
+      <text x="0" y="53" fill="#9e8a8e" font-size="9" text-anchor="middle">(Capstan ΔA)</text>
+    </g>
+
+    <!-- Motor B (Right Front) -->
+    <g transform="translate(420, 310)">
+      <rect x="-14" y="0" width="28" height="28" rx="4" fill="#0d1b2a" stroke="#2563eb" stroke-width="1.5" />
+      <circle cx="0" cy="14" r="8" fill="#13273e" stroke="#60a5fa" stroke-width="1.5" />
+      <text x="0" y="42" fill="#60a5fa" font-size="10" font-weight="600" text-anchor="middle">MOTOR B</text>
+      <text x="0" y="53" fill="#9e8a8e" font-size="9" text-anchor="middle">(Capstan ΔB)</text>
+    </g>
+
+    <!-- Motor C (Back Center Z-balancer) -->
+    <g transform="translate(340, 260)">
+      <rect x="-14" y="0" width="28" height="28" rx="4" fill="#0a251b" stroke="#059669" stroke-width="1.5" />
+      <circle cx="0" cy="14" r="8" fill="#0f3d2d" stroke="#34d399" stroke-width="1.5" />
+      <text x="0" y="42" fill="#34d399" font-size="10" font-weight="600" text-anchor="middle">MOTOR C</text>
+      <text x="0" y="53" fill="#9e8a8e" font-size="9" text-anchor="middle">(Capstan ΔC)</text>
+    </g>
+
+    <!-- Moving Gantry Frame (X & Y bridge) -->
+    <line x1="120" y1="160" x2="420" y2="160" stroke="#ff9f43" stroke-width="2.5" />
+    <text x="430" y="164" fill="#ff9f43" font-size="10" font-weight="600">Y-Gantry Bar</text>
+
+    <!-- Balanced Toolhead / Carriage (Center) -->
+    <g transform="translate(260, 150)">
+      <rect x="-24" y="-15" width="48" height="30" rx="6" fill="#1b0e12" stroke="#f6eff1" stroke-width="1.5" />
+      <circle cx="0" cy="0" r="5" fill="#ff2a4b" filter="url(#glowXYZ)" />
+      <text x="0" y="-20" fill="#f6eff1" font-size="11" font-weight="600" text-anchor="middle">Toolhead / Carriage</text>
+      <text x="0" y="27" fill="#ff758f" font-size="9" text-anchor="middle">(ΔX, ΔY, ΔZ)</text>
+    </g>
+
+    <!-- Capstan Cable Routing Loops (Color-coded) -->
+    <!-- Loop A (Red) from Motor A to top pulleys, around carriage, balanced -->
+    <path d="M 60 310 L 60 70 L 260 145 L 410 70 L 410 210 L 260 155 Z" fill="none" stroke="#ff4d6d" stroke-width="1.8" />
+    
+    <!-- Loop B (Blue) from Motor B to top pulleys, opposite symmetry -->
+    <path d="M 420 310 L 420 70 L 260 145 L 70 70 L 70 210 L 260 155 Z" fill="none" stroke="#60a5fa" stroke-width="1.8" stroke-dasharray="5,2" />
+
+    <!-- Loop C (Green) Z-axis continuous balancing loop -->
+    <path d="M 340 260 L 220 20 L 260 135 L 470 20 L 340 260" fill="none" stroke="#34d399" stroke-width="1.6" stroke-dasharray="3,3" />
+
+    <!-- Pulley nodes at frame corners -->
+    <circle cx="60" cy="70" r="5" fill="#331018" stroke="#ff4d6d" stroke-width="1.2" />
+    <circle cx="410" cy="70" r="5" fill="#102033" stroke="#60a5fa" stroke-width="1.2" />
+    <circle cx="220" cy="20" r="5" fill="#0d281e" stroke="#34d399" stroke-width="1.2" />
+    <circle cx="470" cy="20" r="5" fill="#0d281e" stroke="#34d399" stroke-width="1.2" />
+    <circle cx="70" cy="210" r="5" fill="#331018" stroke="#ff4d6d" stroke-width="1.2" />
+    <circle cx="410" cy="210" r="5" fill="#102033" stroke="#60a5fa" stroke-width="1.2" />
+  </g>
+
+  <!-- RIGHT SIDE: Feature & Kinematic Overview Cards -->
+  <g transform="translate(560, 95)">
+    <!-- Card 1: Core Innovation -->
+    <rect x="0" y="0" width="240" height="105" rx="10" fill="#120709" stroke="#2c1419" stroke-width="1.2" />
+    <text x="14" y="22" fill="#ff2a4b" font-size="11" font-weight="700">INNOVATION: CABLE CAPSTAN</text>
+    <text x="14" y="44" fill="#9e8a8e" font-size="10" line-height="1.4">
+      • Replaces stiff toothed belts
+    </text>
+    <text x="14" y="60" fill="#9e8a8e" font-size="10">
+      • Friction cable drums on motors
+    </text>
+    <text x="14" y="76" fill="#9e8a8e" font-size="10">
+      • Zero tooth cogging in 3D bends
+    </text>
+    <text x="14" y="92" fill="#9e8a8e" font-size="10">
+      • True 3-axis tension equilibrium
+    </text>
+
+    <!-- Card 2: Symmetric Kinematics Matrix -->
+    <rect x="0" y="120" width="240" height="115" rx="10" fill="#120709" stroke="#2c1419" stroke-width="1.2" />
+    <text x="14" y="142" fill="#60a5fa" font-size="11" font-weight="700">3-AXIS SYMMETRIC MATRIX</text>
+    <text x="14" y="165" fill="#f6eff1" font-size="10" font-family="'JetBrains Mono', monospace">ΔX = ½ (ΔA + ΔB)</text>
+    <text x="14" y="185" fill="#f6eff1" font-size="10" font-family="'JetBrains Mono', monospace">ΔY = ½ (ΔA − ΔB)</text>
+    <text x="14" y="205" fill="#f6eff1" font-size="10" font-family="'JetBrains Mono', monospace">ΔZ = ½ (ΔA + ΔB − 2ΔC)</text>
+    <text x="14" y="224" fill="#ff758f" font-size="9">All 3 motors mounted stationary</text>
+
+    <!-- Card 3: Engineering Reality -->
+    <rect x="0" y="250" width="240" height="95" rx="10" fill="#120709" stroke="#2c1419" stroke-width="1.2" />
+    <text x="14" y="272" fill="#ff9f43" font-size="11" font-weight="700">ENGINEERING TRADE-OFFS</text>
+    <text x="14" y="294" fill="#9e8a8e" font-size="10">⚠️ Intricate threading (~1 hr setup)</text>
+    <text x="14" y="312" fill="#9e8a8e" font-size="10">⚠️ Cable compliance vs heavy cut</text>
+    <text x="14" y="330" fill="#34d399" font-size="10">✓ Ideal for lightweight 3D printers</text>
+  </g>
+
+  <!-- Bottom Legend -->
+  <g transform="translate(60, 485)">
+    <circle cx="10" cy="0" r="5" fill="#ff4d6d" />
+    <text x="22" y="4" fill="#9e8a8e" font-size="11">Capstan Loop A (Red)</text>
+
+    <circle cx="210" cy="0" r="5" fill="#60a5fa" />
+    <text x="222" y="4" fill="#9e8a8e" font-size="11">Capstan Loop B (Blue)</text>
+
+    <circle cx="410" cy="0" r="5" fill="#34d399" />
+    <text x="422" y="4" fill="#9e8a8e" font-size="11">Capstan Loop C (Green / Z-coupling)</text>
+
+    <circle cx="680" cy="0" r="5" fill="#ff9f43" />
+    <text x="692" y="4" fill="#9e8a8e" font-size="11">Gantry Bridge</text>
+  </g>
+</svg>

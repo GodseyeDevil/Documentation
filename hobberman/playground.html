@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Interactive 3D Hexagon Kinetic Mechanism - Scroll-driven CAD assembly.">
+  <title>Hexagon // Interactive 3D Mechanism</title>
+  <link rel="icon" type="image/x-icon" href="../media/favicon.svg">
+  <script>
+    (function(){try{var t="dark",l=null,w=null;try{var r1=localStorage.getItem("forge_theme_state");if(r1)l=JSON.parse(r1)}catch(e){}try{if(window.name&&window.name.indexOf("forge_theme:")===0)w=JSON.parse(window.name.slice(12))}catch(e){}var d=(l&&w)?((w.ts||0)>(l.ts||0)?w:l):(w||l);if(d&&(d.theme==="light"||d.theme==="dark")){t=d.theme}document.documentElement.setAttribute("data-theme",t)}catch(e){}})();
+  </script>
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    .playground-shell {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0.75rem 1.5rem 1.5rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .playground-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .playground-title h1 {
+      font-size: clamp(1.6rem, 3.2vw, 2.2rem);
+      margin: 0;
+    }
+
+    .playground-title p {
+      margin: 0.15rem 0 0;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .playground-stage {
+      width: 100%;
+      height: calc(100vh - 200px);
+      min-height: 480px;
+      max-height: 780px;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+      position: relative;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Sticky Navigation -->
+  <nav id="navbar">
+    <div class="nav-inner">
+      <a href="../index.html" class="brand-link">
+        <span class="logo-spinner"><img src="../docs/makora.svg" alt="Home"></span>
+        <span>FORGE</span>
+      </a>
+    </div>
+  </nav>
+
+  <main class="playground-shell">
+    <header class="playground-topbar">
+      <div class="playground-title">
+        <h1>Hexagon</h1>
+        <p>Scroll to actuate · Drag to orbit · Double-click to toggle</p>
+      </div>
+
+      <div>
+        <a href="./hex.html" class="btn-ctrl" style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-color: var(--accent-red); color: var(--accent-red);">
+          <span>←</span>
+          <span>Hexagon</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Merged Full-Canvas Interactive 3D Stage -->
+    <div id="playgroundStage" class="playground-stage"></div>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <div><strong>FORGE</strong> &mdash; Hexagon Interactive 3D</div>
+      <div class="footer-links">
+        <a href="../index.html">← Return Home</a>
+        <a href="./hex.html">Hexagon</a>
+        <a href="./pookkalam.html">Virinjonam</a>
+        <a href="./clock.html">Clock</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../script.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+    import { mountKinematicViewer } from '../tools/fusion360_kinematic_exporter/kinematic-viewer.js';
+
+    mountKinematicViewer(document.getElementById('playgroundStage'), {
+      motionUrl: './media/motion.json',
+      basePath: './media/',
+      sensitivity: 0.0005
+    });
+  </script>
+</body>
+</html>

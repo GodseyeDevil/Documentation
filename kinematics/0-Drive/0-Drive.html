@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description"
+    content="0-Drive - Dual-layer compound differential planetary gearbox for high-reduction, arbitrary-ratio kinetic clockwork.">
+  <title>0-Drive // Compound Epicyclic Gearbox</title>
+  <link rel="icon" type="image/x-icon" href="../../media/favicon.svg">
+  <script>
+    (function(){try{var t="dark",l=null,w=null;try{var r1=localStorage.getItem("forge_theme_state");if(r1)l=JSON.parse(r1)}catch(e){}try{if(window.name&&window.name.indexOf("forge_theme:")===0)w=JSON.parse(window.name.slice(12))}catch(e){}var d=(l&&w)?((w.ts||0)>(l.ts||0)?w:l):(w||l);if(d&&(d.theme==="light"||d.theme==="dark")){t=d.theme}document.documentElement.setAttribute("data-theme",t)}catch(e){}})();
+  </script>
+  <link rel="stylesheet" href="../../style.css">
+</head>
+
+<body>
+
+  <!-- Top Sticky Navigation -->
+  <nav id="navbar">
+    <div class="nav-inner">
+      <a href="../../index.html" class="brand-link">
+        <span class="logo-spinner"><img src="../../docs/makora.svg" alt="Home"></span>
+        <span>FORGE</span>
+      </a>
+    </div>
+  </nav>
+
+  <main class="site-container">
+    <header style="margin-top: 1.5rem;">
+      <h1>0-Drive</h1>
+      <p style="font-size: 1.15rem; color: var(--text-muted); margin-top: -0.2rem;">
+        Dual-Layer Compound Epicyclic Gearbox for Arbitrary High-Reduction Ratios.
+      </p>
+    </header>
+
+    <article class="hero-card" style="margin-bottom: 2rem;">
+      <p>
+        While designing the <strong><a href="../../hobberman/clock.html">Kinetic Clock</a></strong>, I ran headfirst
+        into a serious mechanical constraint: <strong>gear ratios</strong>. To drive three independent concentric hands
+        (hours, minutes, and seconds) from a unified mechanical train, standard spur gear pairing forced unnatural,
+        fixed diameters onto the concentric rings. Overall design flexibility suffered.
+      </p>
+      <p>
+        Compromising on the visual proportions was never an option. The only viable path was engineering a custom
+        gearbox capable of delivering arbitrary, ultra-compact reduction ratios on demand.
+      </p>
+    </article>
+
+    <h2 style="font-size: 1.4rem; color: var(--text-main); margin-top: 2rem;">The Search: Evaluating High-Reduction
+      Mechanisms</h2>
+    <p>
+      Before inventing the <strong>0-Drive</strong>, several candidate high-ratio gear mechanisms were prototyped and
+      evaluated:
+    </p>
+
+    <ul style="padding-left: 20px; color: var(--text-muted); line-height: 1.8;">
+      <li>
+        <strong>Strain Wave Gearing (Harmonic Drive):</strong> Offers exceptional zero-backlash, but requires an elastic
+        flex-spline cup. Manufacturing a precision flex plane with desktop 3D printing and standard workshop tooling
+        proved virtually impractical and prone to fatigue failure.
+      </li>
+      <li>
+        <strong>Cycloidal Drive:</strong> Compact with immense reduction, but requires precision eccentric lobes, needle
+        bearings, and an intricate ring of rolling pins—excessive moving parts to manufacture and calibrate.
+      </li>
+      <li>
+        <strong>Skyetic's Orbital Drive:</strong> An ingenious high reduction gear design by designer <em>Skyetic</em>.
+        However, it relies on timing belts looping through the orbiting planets. In high-torque conditions, compact
+        internal belt loops are prone to tooth slipping and skipping.
+      </li>
+    </ul>
+
+    <div
+      style="background: var(--bg-surface); border-left: 3px solid var(--accent-red); padding: 16px 20px; border-radius: 0 10px 10px 0; margin: 1.5rem 0;">
+      <strong style="color: var(--accent-red);">The 0-Drive Architecture:</strong>
+      <p style="margin: 0.5rem 0 0 0; color: var(--text-muted); font-size: 0.95rem;">
+        I took the orbital principle, eliminated the flexible belts entirely, and converted it into a rigid, all-gear
+        compound differential planetary system. The result is a simple, highly printable 4-gear assembly divided across
+        just two coaxial planes.
+      </p>
+    </div>
+
+    <!-- Gearbox Schematic Diagram -->
+    <div style="text-align: center; margin: 2.5rem 0;">
+      <img src="./0-drive-schematic.svg" alt="0-Drive Dual-Layer Gearbox Architecture"
+        style="max-width: 820px; width: 100%; border-radius: 14px; border: 1px solid var(--border-subtle); box-shadow: var(--shadow-md);">
+      <p style="font-size: 0.85rem; color: var(--text-dim); margin-top: 0.75rem;">
+        0-Drive kinematic layout: Two-layer compound differential gear train showing axial cross-section and pitch
+        circle constraints.
+      </p>
+    </div>
+
+    <h2 style="font-size: 1.4rem; color: var(--text-main); margin-top: 2rem;">How the Gearbox Works</h2>
+    <p>
+      The gearbox consists of exactly <strong>four core gears</strong> organized into <strong>two coaxial
+        levels</strong>:
+    </p>
+
+    <ul style="padding-left: 20px; color: var(--text-muted); line-height: 1.8;">
+      <li>
+        <strong>Level 1 (Ground &amp; Input Orbit):</strong> Contains a stationary Sun gear <strong>S₁</strong> (pitch
+        radius <em class="red">r₁</em>) rigidly anchored to the chassis (<em class="red">&omega;₁ = 0</em>). The Planet
+        gear <strong>P₁</strong> (radius <em class="blue">r₂</em>) meshes with S₁ and orbits around it driven by the
+        input carrier arm (<em class="red">&omega;<sub>in</sub></em>).
+      </li>
+      <li>
+        <strong>Level 2 (Coupled Planet &amp; Output):</strong> Features a secondary Planet gear <strong>P₂</strong>
+        (radius <em class="blue">r₃</em>) rigidly coupled coaxially to P₁ on the same carrier shaft, sharing identical
+        angular velocity (<em class="blue">&theta;<sub>P2</sub> = &theta;<sub>P1</sub></em>). P₂ meshes with the
+        floating Output Sun gear <strong>S₂</strong> (radius <em class="blue">r₄</em>), which drives the output shaft
+        (<em class="blue">&omega;<sub>out</sub></em>).
+      </li>
+    </ul>
+
+    <!-- Kinematics Formula Card -->
+    <div class="equations">
+      <h3 style="margin-top: 0; color: var(--accent-red);">Geometric &amp; Kinematic Transformation</h3>
+
+      <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem;">
+        Coaxial Center Distance Constraint (Equal carrier arm radius for both levels)
+      </p>
+
+      <div class="equation">
+        <span class="red">r₁</span> + <span class="blue">r₂</span> = <span class="blue">r₃</span> + <span
+          class="blue">r₄</span> = <span class="red">C</span>
+      </div>
+
+      <div class="equation" style="border-top: 1px solid var(--border-subtle); padding-top: 18px; margin-top: 18px;">
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 0.75rem;">
+          Builder's Kinematic Transmission Formula
+        </p>
+        <span class="blue">r</span> =
+        <span class="fraction">
+          <span><span class="blue">r₄</span> &minus; <span class="red">r₁</span> &middot; (<span class="blue">r₃</span> / <span class="blue">r₂</span>)</span>
+          <span><span class="red">r₁</span></span>
+        </span>
+        &emsp;|&emsp;
+        <span class="red">R</span> =
+        <span class="fraction">
+          <span><span class="blue">r₂</span><span class="blue">r₄</span></span>
+          <span><span class="blue">r₂</span><span class="blue">r₄</span> &minus; <span class="red">r₁</span><span class="blue">r₃</span></span>
+        </span>
+      </div>
+    </div>
+
+    <h2 style="font-size: 1.4rem; color: var(--text-main); margin-top: 2rem;">The Builder's Verdict: &ldquo;I Hate
+      It&rdquo;</h2>
+    <p>
+      In a 200&nbsp;mm diameter footprint utilizing module <code style="color: var(--accent-red);">m = 1</code> gears
+      across just two layers, this architecture yielded an astonishing gear reduction ratio of <strong>30.5675 :
+        1</strong>.
+    </p>
+    <p>
+      So why do I say <em>"I hate it"</em>?
+    </p>
+    <p>
+      Because differential planetary math almost never produces clean whole-integer ratios. It yields precise,
+      fractional decimals (like <strong>30.5675</strong> instead of a neat 30:1). For a strict mechanical clockwork
+      mechanism, accommodating that fraction means tuning stepper microstepping or compensating in software.
+    </p>
+    <p>
+      It can be mildly frustrating to calculate, but it is completely printable, eliminates belt slipping under high
+      torque, packs high reduction into a slim footprint, and it works.
+    </p>
+
+    <!-- Project & Machine Documentation Buttons -->
+    <div style="margin: 3rem 0; display: flex; flex-wrap: wrap; gap: 16px; justify-content: center;">
+      <a href="../../hobberman/clock.html" class="btn-ctrl"
+        style="display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; font-size: 0.95rem; border-color: var(--accent-red); color: var(--accent-red);">
+        <span>🕰️</span>
+        <span>View Kinetic Clock Project</span>
+      </a>
+      <a href="../core_xyz/core-XYZ0.html" class="btn-ctrl"
+        style="display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; font-size: 0.95rem; border-color: var(--border-subtle); color: var(--text-main);">
+        <span>📐</span>
+        <span>Core-XYZ₀ Kinematics</span>
+      </a>
+      <a href="../core-PP.html" class="btn-ctrl"
+        style="display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; font-size: 0.95rem; border-color: var(--border-subtle); color: var(--text-main);">
+        <span>⚙️</span>
+        <span>Core-PP Kinematics</span>
+      </a>
+    </div>
+
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <div><strong>FORGE</strong> &mdash; 0-Drive Gearbox Documentation</div>
+      <div class="footer-links">
+        <a href="../../index.html">← Return Home</a>
+        <a href="../../hobberman/clock.html">Kinetic Clock</a>
+        <a href="../core_xyz/core-XYZ0.html">Core-XYZ₀</a>
+        <a href="../core-PP.html">Core-PP</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../script.js"></script>
+</body>
+
+</html>

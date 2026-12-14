@@ -6,6 +6,9 @@
   <meta name="description" content="Mini Plotter - Compact desktop drawing and drafting mechanism.">
   <title>Mini Plotter // Compact Drawing Mechanism</title>
   <link rel="icon" type="image/x-icon" href="../../media/favicon.svg">
+  <script>
+    (function(){try{var t="dark",l=null,w=null;try{var r1=localStorage.getItem("forge_theme_state");if(r1)l=JSON.parse(r1)}catch(e){}try{if(window.name&&window.name.indexOf("forge_theme:")===0)w=JSON.parse(window.name.slice(12))}catch(e){}var d=(l&&w)?((w.ts||0)>(l.ts||0)?w:l):(w||l);if(d&&(d.theme==="light"||d.theme==="dark")){t=d.theme}document.documentElement.setAttribute("data-theme",t)}catch(e){}})();
+  </script>
   <link rel="stylesheet" href="../../style.css">
 </head>
 <body>
@@ -14,7 +17,7 @@
   <nav id="navbar">
     <div class="nav-inner">
       <a href="../../index.html" class="brand-link">
-        <img src="../../docs/makora.svg" alt="Home">
+        <span class="logo-spinner"><img src="../../docs/makora.svg" alt="Home"></span>
         <span>FORGE</span>
       </a>
     </div>
@@ -36,7 +39,7 @@
 
     <div style="text-align: center; margin: 3rem 0;">
       <p style="color: var(--text-dim); font-family: var(--font-mono);">[Schematics and telemetry notes coming soon]</p>
-      <a href="../index.html" class="btn-ctrl" style="display: inline-block; margin-top: 1rem;">← Return to Main Archive</a>
+      <a href="../../index.html" class="btn-ctrl" style="display: inline-block; margin-top: 1rem;">← Return to Main Archive</a>
     </div>
 
   </main>

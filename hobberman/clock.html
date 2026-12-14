@@ -6,6 +6,9 @@
   <meta name="description" content="Kinetic Clock Mechanism - Concentric planetary Hoberman timekeeping system with planetary carriers.">
   <title>Clock // Concentric Planetary Hoberman Mechanism</title>
   <link rel="icon" type="image/x-icon" href="../media/favicon.svg">
+  <script>
+    (function(){try{var t="dark",l=null,w=null;try{var r1=localStorage.getItem("forge_theme_state");if(r1)l=JSON.parse(r1)}catch(e){}try{if(window.name&&window.name.indexOf("forge_theme:")===0)w=JSON.parse(window.name.slice(12))}catch(e){}var d=(l&&w)?((w.ts||0)>(l.ts||0)?w:l):(w||l);if(d&&(d.theme==="light"||d.theme==="dark")){t=d.theme}document.documentElement.setAttribute("data-theme",t)}catch(e){}})();
+  </script>
   <link rel="stylesheet" href="../style.css">
 </head>
 <body>
@@ -14,7 +17,7 @@
   <nav id="navbar">
     <div class="nav-inner">
       <a href="../index.html" class="brand-link">
-        <img src="../docs/makora.svg" alt="Home">
+        <span class="logo-spinner"><img src="../docs/makora.svg" alt="Home"></span>
         <span>FORGE</span>
       </a>
     </div>
@@ -56,8 +59,16 @@
     </p>
 
     <p>
-      However, once the design was finished, I wasn't fully satisfied. I realized that to accurately hit those precise gear ratios, I actually need a high-reduction gearbox, like a cycloidal drive or a strain wave gear. So, that’s exactly what I’m working on now.
+      However, once the design was finished, I wasn't fully satisfied. I realized that to accurately hit those precise gear ratios, I needed a high-reduction gearbox. After exploring cycloidal and strain wave drives, I designed the <strong><a href="../kinematics/0-Drive/0-Drive.html">0-Drive</a></strong> &mdash; a custom dual-layer compound planetary gearbox built specifically to deliver arbitrary high reductions within a compact footprint.
     </p>
+
+    <!-- Gearbox Solution Button -->
+    <div style="margin: 2.5rem 0; text-align: center;">
+      <a href="../kinematics/0-Drive/0-Drive.html" class="btn-ctrl" style="display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; font-size: 0.95rem; border-color: var(--accent-red); color: var(--accent-red);">
+        <span>⚙️</span>
+        <span>Explore the 0-Drive Gearbox Solution</span>
+      </a>
+    </div>
 
   </main>
 
@@ -66,6 +77,7 @@
       <div><strong>FORGE</strong> &mdash; Kinetic Clock Mechanism Documentation</div>
       <div class="footer-links">
         <a href="../index.html">← Return Home</a>
+        <a href="../kinematics/0-Drive/0-Drive.html">0-Drive</a>
       </div>
     </div>
   </footer>

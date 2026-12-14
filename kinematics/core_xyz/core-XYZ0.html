@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Core-XYZ₀ Kinematics - Fully balanced 3-axis cable-capstan kinematics architecture derived from CoreXY principles.">
+  <title>Core-XYZ₀ // Kinematics Architecture</title>
+  <link rel="icon" type="image/x-icon" href="../../media/favicon.svg">
+  <script>
+    (function(){try{var t="dark",l=null,w=null;try{var r1=localStorage.getItem("forge_theme_state");if(r1)l=JSON.parse(r1)}catch(e){}try{if(window.name&&window.name.indexOf("forge_theme:")===0)w=JSON.parse(window.name.slice(12))}catch(e){}var d=(l&&w)?((w.ts||0)>(l.ts||0)?w:l):(w||l);if(d&&(d.theme==="light"||d.theme==="dark")){t=d.theme}document.documentElement.setAttribute("data-theme",t)}catch(e){}})();
+  </script>
+  <link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+
+  <!-- Top Sticky Navigation -->
+  <nav id="navbar">
+    <div class="nav-inner">
+      <a href="../../index.html" class="brand-link">
+        <span class="logo-spinner"><img src="../../docs/makora.svg" alt="Home"></span>
+        <span>FORGE</span>
+      </a>
+    </div>
+  </nav>
+
+  <main class="site-container">
+    <header style="margin-top: 1.5rem;">
+      <h1>Core-XYZ₀</h1>
+      <p style="font-size: 1.15rem; color: var(--text-muted); margin-top: -0.2rem;">
+        Fully Balanced 3-Axis Cable-Capstan Kinematics Architecture.
+      </p>
+    </header>
+
+    <article class="hero-card" style="margin-bottom: 2rem;">
+      <p>
+        The <strong>Core-XYZ₀</strong> (or <em>Core-XYZ?</em>) concept originated after studying a kinematic model developed by <strong>Quentin Bolsée</strong> called <em>CoreXYZ</em>. 
+      </p>
+      <p>
+        The foundational appeal of traditional <strong>CoreXY</strong> is its symmetrical, perfectly balanced belt paths. However, in Bolsée’s original CoreXYZ implementation, while X and Y remained coupled, the <strong>Z-axis was not symmetrically balanced</strong> with respect to the rest of the chassis. 
+      </p>
+      <p>
+        That sparked an idea: could we formulate a brand-new 3-axis kinematics architecture where the drive loops are <strong>completely balanced across all three physical axes (X, Y, and Z)</strong> of the machine? Hence, <em>Core-XYZ₀</em> was conceived.
+      </p>
+    </article>
+
+    <h2 style="font-size: 1.4rem; color: var(--text-main); margin-top: 2rem;">The Design Challenge: Multi-Plane Routing &amp; Capstan Drives</h2>
+    <p>
+      Mapping out the continuous belt paths for a 3-axis coupled system was an intricate geometric puzzle. Although the loop followed a repeatable mathematical symmetry, conventional toothed timing belts proved practically useless.
+    </p>
+    <p>
+      Standard timing belts resist twisting along multiple orthogonal planes; routing them through tight, three-dimensional pulley angles causes tooth cogging, misalignment, and excessive friction.
+    </p>
+
+    <div style="background: var(--bg-surface); border-left: 3px solid var(--accent-red); padding: 16px 20px; border-radius: 0 10px 10px 0; margin: 1.5rem 0;">
+      <strong style="color: var(--accent-red);">The Capstan Drive Solution:</strong>
+      <p style="margin: 0.5rem 0 0 0; color: var(--text-muted); font-size: 0.95rem;">
+        Instead of toothed belts, the system utilizes <strong>capstan cable drives</strong> with high-tensile stranded synthetic cable (such as Dyneema/Spectra). Smooth capstan drums allow continuous, slip-free friction winding without tooth-profile binding, seamlessly tracking through multidirectional pulley banks.
+      </p>
+    </div>
+
+    <!-- Kinematics Schematic Diagram -->
+    <div style="text-align: center; margin: 2.5rem 0;">
+      <img src="./core-xyz-schematic.svg" alt="Core-XYZ0 Balanced Capstan Kinematics Schematic" style="max-width: 820px; width: 100%; border-radius: 14px; border: 1px solid var(--border-subtle); box-shadow: var(--shadow-md);">
+      <p style="font-size: 0.85rem; color: var(--text-dim); margin-top: 0.75rem;">
+        Core-XYZ₀ 3-axis coupled cable topology: Stationary capstan motors (&Delta;A, &Delta;B, &Delta;C) driving balanced 3D carriage (&Delta;X, &Delta;Y, &Delta;Z).
+      </p>
+    </div>
+
+    <!-- Kinematics Formula Card -->
+    <div class="equations">
+      <h3 style="margin-top: 0; color: var(--accent-red);">Kinematic Transformation Matrix</h3>
+      
+      <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem;">
+        Forward Kinematics (Capstan motor displacement to 3D Cartesian coordinates)
+      </p>
+      
+      <div class="equation">
+        <span class="blue">&Delta;X</span> =
+        <span class="fraction">
+          <span>1</span>
+          <span>2</span>
+        </span>
+        (<span class="red">&Delta;A</span> + <span class="blue">&Delta;B</span>)
+      </div>
+
+      <div class="equation">
+        <span class="blue">&Delta;Y</span> =
+        <span class="fraction">
+          <span>1</span>
+          <span>2</span>
+        </span>
+        (<span class="red">&Delta;A</span> &minus; <span class="blue">&Delta;B</span>)
+      </div>
+
+      <div class="equation">
+        <span class="blue">&Delta;Z</span> =
+        <span class="fraction">
+          <span>1</span>
+          <span>2</span>
+        </span>
+        (<span class="red">&Delta;A</span> + <span class="blue">&Delta;B</span> &minus; 2<span class="red">&Delta;C</span>)
+      </div>
+
+      <div class="equation" style="border-top: 1px solid var(--border-subtle); padding-top: 18px; margin-top: 18px;">
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 0.75rem;">
+          Inverse Kinematics (Cartesian targets to Capstan step commands)
+        </p>
+        <span class="red">&Delta;A</span> = <span class="blue">&Delta;X</span> + <span class="blue">&Delta;Y</span>
+        &emsp;|&emsp;
+        <span class="blue">&Delta;B</span> = <span class="blue">&Delta;X</span> &minus; <span class="blue">&Delta;Y</span>
+        &emsp;|&emsp;
+        <span class="red">&Delta;C</span> = <span class="blue">&Delta;X</span> &minus; <span class="blue">&Delta;Z</span>
+      </div>
+    </div>
+
+    <h2 style="font-size: 1.4rem; color: var(--text-main); margin-top: 2rem;">Engineering Reality &amp; Practical Trade-offs</h2>
+    <p>
+      While the theoretical concept is elegant and keeps all three heavy stepper motors rigidly fixed to the base frame, real-world physical implementation revealed crucial engineering trade-offs:
+    </p>
+
+    <ul style="padding-left: 20px; color: var(--text-muted); line-height: 1.8;">
+      <li><strong>Complex Assembly:</strong> The cable loops snake through complex 3D paths wrapping around all corners of the machine. Threading, routing, and correctly pre-tensioning the continuous loops is an intensive <strong>one-hour job in itself</strong>.</li>
+      <li><strong>Low-Mass Envelope:</strong> Because long cable runs exhibit elastic compliance under heavy lateral loads, this kinematics system is strictly optimized for <strong>low-mass payloads</strong>, such as 3D printer extruder heads, light sensors, or laser diodes.</li>
+      <li><strong>Zero Stationary Mass on Gantry:</strong> With all three drive motors anchored to the chassis, moving carriage inertia is drastically reduced compared to serial Cartesian systems.</li>
+    </ul>
+
+    <!-- Project & Kinematics Navigation Buttons -->
+    <div style="margin: 3rem 0; display: flex; flex-wrap: wrap; gap: 16px; justify-content: center;">
+      <a href="../0-Drive/0-Drive.html" class="btn-ctrl" style="display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; font-size: 0.95rem; border-color: var(--accent-red); color: var(--accent-red);">
+        <span>⚙️</span>
+        <span>Explore 0-Drive Gearbox</span>
+      </a>
+      <a href="../core-PP.html" class="btn-ctrl" style="display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; font-size: 0.95rem; border-color: var(--border-subtle); color: var(--text-main);">
+        <span>📐</span>
+        <span>Core-PP Kinematics</span>
+      </a>
+      <a href="../core_h/core_h.html" class="btn-ctrl" style="display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; font-size: 0.95rem; border-color: var(--border-subtle); color: var(--text-main);">
+        <span>💡</span>
+        <span>Core_h Kinematics</span>
+      </a>
+    </div>
+
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <div><strong>FORGE</strong> &mdash; Core-XYZ₀ Kinematics Documentation</div>
+      <div class="footer-links">
+        <a href="../../index.html">← Return Home</a>
+        <a href="../0-Drive/0-Drive.html">0-Drive</a>
+        <a href="../core-PP.html">Core-PP</a>
+        <a href="../core_h/core_h.html">Core_h</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../script.js"></script>
+</body>
+</html>
