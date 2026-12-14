@@ -70,19 +70,17 @@ export async function mountKinematicViewer(container, options = {}) {
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
-  controls.enableZoom = false; // Wheel drives mechanism actuation instead of camera zoom
+  controls.enableZoom = false; // Wheel / pinch drives mechanism actuation instead of camera zoom
+  controls.enablePan = false;
   controls.enabled = interactiveCamera;
+  renderer.domElement.style.touchAction = interactiveCamera ? 'none' : 'pan-y';
 
   const rootGroup = new THREE.Group();
   const stlScale = data.stlToCmScale || 1.0;
   const isLocalMeshSpace = data.meshSpace === 'local' || !data.meshSpace;
-  const stlLoader = new STLLoader();
   const animatedParts = [];
 
-  const totalMeshes = data.occurrences.reduce((acc, occ) => acc + occ.meshes.length, 0);
-  let loadedMeshes = 0;
-
-  // Pure unlit black solids + crisp white CAD edges
+  // Pure unlit black solids + crisp white CAD edges (shared materials)
   const solidMaterial = new THREE.MeshBasicMaterial({
     color: 0x000000,
     polygonOffset: true,
@@ -96,34 +94,124 @@ export async function mountKinematicViewer(container, options = {}) {
     opacity: 0.95
   });
 
-  function loadStlMesh(m, partGroup) {
-    return new Promise((resolve, reject) => {
-      const url = basePath.replace(/\/?$/, '/') + m.file;
+  function parseGeometryBundle(buffer) {
+    const dv = new DataView(buffer);
+    const magic = String.fromCharCode(
+      dv.getUint8(0), dv.getUint8(1), dv.getUint8(2), dv.getUint8(3)
+    );
+    if (magic !== 'FRG2') {
+      throw new Error(`Unsupported geometry bundle magic: ${magic}`);
+    }
+
+    const meshCount = dv.getUint32(4, true);
+    let offset = 8;
+    const decoder = new TextDecoder();
+    const map = new Map();
+
+    for (let i = 0; i < meshCount; i++) {
+      const keyLen = dv.getUint32(offset, true);
+      offset += 4;
+      const key = decoder.decode(new Uint8Array(buffer, offset, keyLen));
+      offset += keyLen + ((4 - (keyLen % 4)) % 4);
+
+      const useUint16 = dv.getUint32(offset, true) === 1;
+      offset += 4;
+      const vCount = dv.getUint32(offset, true);
+      offset += 4;
+      const solidCount = dv.getUint32(offset, true);
+      offset += 4;
+      const edgeCount = dv.getUint32(offset, true);
+      offset += 4;
+
+      const posFloatCount = vCount * 3;
+      const rawPos = new Float32Array(buffer, offset, posFloatCount);
+      const positions = new Float32Array(posFloatCount);
+      if (stlScale !== 1.0) {
+        for (let k = 0; k < posFloatCount; k++) {
+          positions[k] = rawPos[k] * stlScale;
+        }
+      } else {
+        positions.set(rawPos);
+      }
+      offset += posFloatCount * 4;
+
+      let solidIndices;
+      let edgeIndices;
+      if (useUint16) {
+        solidIndices = new Uint16Array(buffer, offset, solidCount);
+        offset += solidCount * 2 + ((solidCount & 1) ? 2 : 0);
+        edgeIndices = new Uint16Array(buffer, offset, edgeCount);
+        offset += edgeCount * 2 + ((edgeCount & 1) ? 2 : 0);
+      } else {
+        solidIndices = new Uint32Array(buffer, offset, solidCount);
+        offset += solidCount * 4;
+        edgeIndices = new Uint32Array(buffer, offset, edgeCount);
+        offset += edgeCount * 4;
+      }
+
+      const posAttr = new THREE.BufferAttribute(positions, 3);
+      const solidGeom = new THREE.BufferGeometry();
+      solidGeom.setAttribute('position', posAttr);
+      solidGeom.setIndex(new THREE.BufferAttribute(solidIndices, 1));
+      solidGeom.computeBoundingBox();
+      solidGeom.computeBoundingSphere();
+
+      const edgeGeom = new THREE.BufferGeometry();
+      edgeGeom.setAttribute('position', posAttr);
+      edgeGeom.setIndex(new THREE.BufferAttribute(edgeIndices, 1));
+      edgeGeom.computeBoundingBox();
+      edgeGeom.computeBoundingSphere();
+
+      map.set(key, { solidGeom, edgeGeom });
+    }
+    return map;
+  }
+
+  let bundleMap = null;
+  if (data.geometryBundle) {
+    const bundleUrl = basePath.replace(/\/?$/, '/') + data.geometryBundle;
+    loaderEl.textContent = 'Loading 3D geometry bundle...';
+    const bundleRes = await fetch(bundleUrl);
+    if (bundleRes.ok) {
+      const buf = await bundleRes.arrayBuffer();
+      bundleMap = parseGeometryBundle(buf);
+    }
+  }
+
+  const stlLoader = bundleMap ? null : new STLLoader();
+  const stlCache = new Map();
+  const totalMeshes = data.occurrences.reduce((acc, occ) => acc + occ.meshes.length, 0);
+  let loadedMeshes = 0;
+
+  function attachPair(partGroup, pair) {
+    const mesh = new THREE.Mesh(pair.solidGeom, solidMaterial);
+    const edges = new THREE.LineSegments(pair.edgeGeom, edgeMaterial);
+    mesh.add(edges);
+    partGroup.add(mesh);
+  }
+
+  function loadStlCached(fileKey) {
+    if (stlCache.has(fileKey)) return stlCache.get(fileKey);
+    const url = basePath.replace(/\/?$/, '/') + fileKey;
+    const promise = new Promise((resolve, reject) => {
       stlLoader.load(
         url,
         (geom) => {
           if (stlScale !== 1.0) {
             geom.scale(stlScale, stlScale, stlScale);
           }
-          const mesh = new THREE.Mesh(geom, solidMaterial);
-
-          // Crisp sharp white CAD crease edges
           const edgesGeom = new THREE.EdgesGeometry(geom, edgeThreshold);
-          const edges = new THREE.LineSegments(edgesGeom, edgeMaterial);
-          mesh.add(edges);
-
-          partGroup.add(mesh);
-          loadedMeshes += 1;
-          loaderEl.textContent = `Loading 3D assembly (${loadedMeshes}/${totalMeshes})...`;
-          resolve();
+          resolve({ solidGeom: geom, edgeGeom: edgesGeom });
         },
         undefined,
         reject
       );
     });
+    stlCache.set(fileKey, promise);
+    return promise;
   }
 
-  // Prepare groups and load STL meshes in bounded concurrent batches
+  // Prepare occurrence groups and load/bind geometries
   const meshTasks = [];
   for (const occ of data.occurrences) {
     const partGroup = new THREE.Group();
@@ -131,11 +219,27 @@ export async function mountKinematicViewer(container, options = {}) {
     partGroup.matrixAutoUpdate = false;
     rootGroup.add(partGroup);
 
-    for (const m of occ.meshes) {
-      meshTasks.push(() => loadStlMesh(m, partGroup));
+    if (bundleMap) {
+      for (const m of occ.meshes) {
+        const pair = bundleMap.get(m.file);
+        if (pair) attachPair(partGroup, pair);
+      }
+    } else {
+      for (const m of occ.meshes) {
+        meshTasks.push(async () => {
+          const pair = await loadStlCached(m.file);
+          attachPair(partGroup, pair);
+          loadedMeshes += 1;
+          loaderEl.textContent = `Loading 3D assembly (${loadedMeshes}/${totalMeshes})...`;
+        });
+      }
     }
 
-    if (!occ.isStatic && occ.frames && occ.frames.length > 0) {
+    if (occ.isStatic) {
+      if (occ.restMatrix && occ.restMatrix.length === 16) {
+        partGroup.matrix.fromArray(occ.restMatrix);
+      }
+    } else if (occ.frames && occ.frames.length > 0) {
       const restMat = new THREE.Matrix4().fromArray(occ.restMatrix);
       const invRestMat = restMat.clone().invert();
 
@@ -154,16 +258,18 @@ export async function mountKinematicViewer(container, options = {}) {
     }
   }
 
-  const concurrency = 10;
-  let taskIndex = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(concurrency, meshTasks.length) }, async () => {
-      while (taskIndex < meshTasks.length) {
-        const idx = taskIndex++;
-        await meshTasks[idx]();
-      }
-    })
-  );
+  if (meshTasks.length > 0) {
+    const concurrency = 10;
+    let taskIndex = 0;
+    await Promise.all(
+      Array.from({ length: Math.min(concurrency, meshTasks.length) }, async () => {
+        while (taskIndex < meshTasks.length) {
+          const idx = taskIndex++;
+          await meshTasks[idx]();
+        }
+      })
+    );
+  }
 
   loaderEl.remove();
 
@@ -236,6 +342,15 @@ export async function mountKinematicViewer(container, options = {}) {
   const defaultCamPos = new THREE.Vector3(1.5, 2.35, 2.25);
   camera.position.copy(defaultCamPos);
   controls.target.set(0, 0, 0);
+
+  function updateCameraForAspect(w, h) {
+    const aspect = w / Math.max(h, 1);
+    camera.aspect = aspect;
+    // Widen vertical FOV on portrait mobile screens so horizontal bounds never clip
+    camera.fov = aspect < 1 ? Math.min(72, 42 / Math.pow(aspect, 0.75)) : 42;
+    camera.updateProjectionMatrix();
+  }
+  updateCameraForAspect(container.clientWidth, Math.max(container.clientHeight, 1));
   controls.update();
 
   // Check whether frame 0 and final frame actually match (seamless loop vs open/close span)
@@ -289,7 +404,7 @@ export async function mountKinematicViewer(container, options = {}) {
     sliderEl.step = '0.002';
     sliderEl.value = String(initialT);
     sliderEl.ariaLabel = 'Mechanism actuation percentage';
-    sliderEl.style.cssText = 'width:96px; accent-color:var(--accent-red); cursor:pointer; margin:0;';
+    sliderEl.style.cssText = 'width:96px; accent-color:var(--accent-red); cursor:pointer; margin:0; touch-action:pan-x;';
     sliderEl.addEventListener('input', () => {
       isPlaying = false;
       if (playBtnEl) playBtnEl.textContent = 'Play';
@@ -329,10 +444,9 @@ export async function mountKinematicViewer(container, options = {}) {
   }
   updateHud(t);
 
-  function advanceSteps(stepCount) {
+  function applyActuationDelta(deltaT) {
     isPlaying = false;
     if (playBtnEl) playBtnEl.textContent = 'Play';
-    const deltaT = stepCount * (sensitivity * 100);
     const next = targetT + deltaT;
     if (isFullCircle) {
       targetT = ((next % 1) + 1) % 1;
@@ -344,46 +458,92 @@ export async function mountKinematicViewer(container, options = {}) {
     }
   }
 
+  function advanceSteps(stepCount) {
+    applyActuationDelta(stepCount * (sensitivity * 100));
+  }
+
   if (interactiveCamera) {
     // Wheel / Scroll drives linkage actuation (sensitivity * 100 per standard scroll notch)
     renderer.domElement.addEventListener(
       'wheel',
       (e) => {
         e.preventDefault();
-        isPlaying = false;
-        if (playBtnEl) playBtnEl.textContent = 'Play';
         const rawDelta = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
         const step = Math.abs(rawDelta) >= 80
           ? Math.sign(rawDelta) * (sensitivity * 100)
           : rawDelta * sensitivity;
-        const next = targetT + step;
-        if (isFullCircle) {
-          targetT = ((next % 1) + 1) % 1;
-          if (Math.abs(targetT - t) > 0.5) {
-            t = targetT;
-          }
-        } else {
-          targetT = Math.min(1, Math.max(0, next));
+        applyActuationDelta(step);
+      },
+      { passive: false }
+    );
+
+    // Mobile 2-finger pinch-to-zoom drives linkage actuation smoothly
+    let lastPinchDist = null;
+    let isPinching = false;
+    const pinchFactor = Math.max(sensitivity * 10, 0.0014);
+
+    function getTouchDistance(touches) {
+      const dx = touches[1].clientX - touches[0].clientX;
+      const dy = touches[1].clientY - touches[0].clientY;
+      return Math.hypot(dx, dy);
+    }
+
+    renderer.domElement.addEventListener(
+      'touchstart',
+      (e) => {
+        if (e.touches.length === 2) {
+          e.preventDefault();
+          isPinching = true;
+          downPos = null;
+          clearTimeout(clickTimer);
+          lastPinchDist = getTouchDistance(e.touches);
         }
       },
       { passive: false }
     );
 
-    // Single-click (without drag) advances 5 steps; double-click toggles open/closed
+    renderer.domElement.addEventListener(
+      'touchmove',
+      (e) => {
+        if (e.touches.length === 2) {
+          e.preventDefault();
+          const dist = getTouchDistance(e.touches);
+          if (lastPinchDist !== null) {
+            applyActuationDelta((dist - lastPinchDist) * pinchFactor);
+          }
+          lastPinchDist = dist;
+        }
+      },
+      { passive: false }
+    );
+
+    renderer.domElement.addEventListener('touchend', (e) => {
+      if (e.touches.length < 2) {
+        lastPinchDist = null;
+        if (e.touches.length === 0) {
+          setTimeout(() => {
+            isPinching = false;
+          }, 80);
+        }
+      }
+    });
+
+    // Single-click / tap (without drag or pinch) advances 5 steps; double-click/tap toggles
     let downPos = null;
     let clickTimer = null;
     renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (isPinching) return;
       downPos = { x: e.clientX, y: e.clientY };
     });
     renderer.domElement.addEventListener('pointerup', (e) => {
-      if (!downPos || e.button !== 0) return;
+      if (isPinching || !downPos || (e.pointerType === 'mouse' && e.button !== 0)) return;
       const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
       downPos = null;
-      if (dist > 5) return; // Ignore orbit drags
+      if (dist > 6) return; // Ignore orbit drags
       clearTimeout(clickTimer);
       clickTimer = setTimeout(() => {
         advanceSteps(5);
-      }, 210);
+      }, 220);
     });
 
     renderer.domElement.addEventListener('dblclick', () => {
@@ -395,13 +555,12 @@ export async function mountKinematicViewer(container, options = {}) {
     });
   }
 
-  // Resize handling (supports hidden-to-visible tab switches via ResizeObserver)
+  // Resize handling (supports hidden-to-visible tab switches & mobile rotation)
   const onResize = () => {
     const w = container.clientWidth;
     const h = container.clientHeight;
     if (w <= 0 || h <= 0) return;
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
+    updateCameraForAspect(w, h);
     renderer.setSize(w, h);
   };
   window.addEventListener('resize', onResize);

@@ -44,7 +44,8 @@
     .playground-stage {
       width: 100%;
       height: calc(100vh - 200px);
-      min-height: 480px;
+      height: calc(100dvh - 190px);
+      min-height: 340px;
       max-height: 780px;
       background: transparent;
       border: none;
@@ -52,6 +53,17 @@
       box-shadow: none;
       position: relative;
       overflow: hidden;
+    }
+
+    @media (max-width: 600px) {
+      .playground-shell {
+        padding: 0.5rem 0.75rem 1rem;
+      }
+
+      .playground-stage {
+        height: calc(100dvh - 175px);
+        min-height: 320px;
+      }
     }
   </style>
 </head>
@@ -71,7 +83,7 @@
     <header class="playground-topbar">
       <div class="playground-title">
         <h1>Hexagon</h1>
-        <p>Scroll to actuate · Drag to orbit · Double-click to toggle</p>
+        <p>Scroll or pinch to actuate · Drag to orbit · Double-tap to toggle</p>
       </div>
 
       <div>
