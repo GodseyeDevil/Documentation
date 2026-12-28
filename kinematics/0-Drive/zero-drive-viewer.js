@@ -190,6 +190,7 @@ export async function mountZeroDriveViewer(container, options = {}) {
     planets: Math.round(options.planets ?? 1),
     idMm: Number(options.idMm ?? 9.6),
     odMm: 0,
+    inputRpm: Number(options.inputRpm ?? 20),
     lockCoaxial: true
   };
 
@@ -202,11 +203,10 @@ export async function mountZeroDriveViewer(container, options = {}) {
   }
   state.odMm = computeOuterDiameterMm();
 
+  const interactiveCamera = options.interactiveCamera ?? true;
   const {
     showHud = true,
-    interactiveCamera = true,
-    autoPlay = false,
-    playSpeed = 1.15
+    autoPlay = interactiveCamera
   } = options;
 
   container.style.position = 'relative';
@@ -234,7 +234,7 @@ export async function mountZeroDriveViewer(container, options = {}) {
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
-  controls.enableZoom = false;
+  controls.enableZoom = interactiveCamera; // Wheel / pinch zooms camera while gears run at Input RPM
   controls.enablePan = false;
   controls.enabled = interactiveCamera;
 
@@ -666,27 +666,47 @@ export async function mountZeroDriveViewer(container, options = {}) {
   let theta = 0;
   let targetTheta = 0;
   let isPlaying = autoPlay;
-  let driveDir = 1; // +1 Forward, -1 Reverse (reverses output shaft)
+  let lastHudKey = '';
 
-  let sliderEl = null;
-  let readoutEl = null;
+  let rpmInputEl = null;
+  let outRpmInputEl = null;
+  let rpmSliderEl = null;
+  let panelInRpmEl = null;
+  let panelOutRpmEl = null;
   let playBtnEl = null;
   let dirBtnEl = null;
   let telemetryEl = null;
   let ratioPanelEl = null;
 
+  function getOutputRpm() {
+    return kin.isLocked ? 0 : state.inputRpm * kin.outputFactor;
+  }
+
+  function formatRpm(rpm) {
+    if (!Number.isFinite(rpm)) return '0';
+    const abs = Math.abs(rpm);
+    if (abs === 0) return '0.00';
+    if (abs >= 100) return rpm.toFixed(1);
+    if (abs >= 10) return rpm.toFixed(2);
+    return rpm.toFixed(3);
+  }
+
   if (showHud) {
     const hud = document.createElement('div');
     hud.style.cssText = [
       'position:absolute', 'left:12px', 'bottom:12px',
-      'display:inline-flex', 'align-items:center', 'gap:6px',
-      'padding:6px 10px', 'border-radius:999px',
+      'display:inline-flex', 'flex-wrap:wrap', 'align-items:center', 'gap:6px',
+      'padding:6px 10px', 'border-radius:14px',
       'background:var(--bg-glass)', 'backdrop-filter:blur(10px)',
       '-webkit-backdrop-filter:blur(10px)',
       'border:1px solid var(--border-subtle)',
       'font-family:var(--font-mono)', 'font-size:0.72rem', 'color:var(--text-muted)',
-      'z-index:10', 'max-width:calc(100% - 24px)'
+      'z-index:20', 'max-width:calc(100% - 24px)',
+      'user-select:text', '-webkit-user-select:text', 'touch-action:auto'
     ].join(';');
+    for (const ev of ['pointerdown', 'touchstart', 'wheel']) {
+      hud.addEventListener(ev, (e) => e.stopPropagation());
+    }
 
     playBtnEl = document.createElement('button');
     playBtnEl.type = 'button';
@@ -701,35 +721,129 @@ export async function mountZeroDriveViewer(container, options = {}) {
     dirBtnEl = document.createElement('button');
     dirBtnEl.type = 'button';
     dirBtnEl.className = 'btn-ctrl';
-    dirBtnEl.title = 'Toggle forward / reverse drive for output shaft';
-    dirBtnEl.ariaLabel = 'Reverse drive direction';
+    dirBtnEl.title = 'Reverse input shaft direction';
+    dirBtnEl.ariaLabel = 'Reverse input shaft direction';
     dirBtnEl.style.cssText = 'padding:4px 7px; font-size:0.68rem; border-radius:999px; line-height:1.1;';
-    dirBtnEl.textContent = 'Fwd ↻';
-    dirBtnEl.addEventListener('click', () => {
-      driveDir *= -1;
-      dirBtnEl.textContent = driveDir > 0 ? 'Fwd ↻' : 'Rev ↺';
-      if (!isPlaying) {
-        targetTheta += driveDir * Math.PI * 0.5;
+    dirBtnEl.textContent = state.inputRpm >= 0 ? 'Fwd ↻' : 'Rev ↺';
+
+    const numInputCss = [
+      'width:64px', 'padding:3px 6px', 'border-radius:6px',
+      'border:1px solid var(--border-subtle)',
+      'background:var(--bg-surface-elevated)', 'color:var(--text-main)',
+      'font-family:var(--font-mono)', 'font-size:0.74rem', 'text-align:right',
+      'user-select:text', '-webkit-user-select:text', 'touch-action:auto'
+    ].join(';');
+
+    const rpmLabel = document.createElement('label');
+    rpmLabel.style.cssText = 'display:inline-flex; align-items:center; gap:4px; color:var(--text-main); font-size:0.7rem;';
+    rpmLabel.textContent = 'In';
+
+    rpmInputEl = document.createElement('input');
+    rpmInputEl.type = 'number';
+    rpmInputEl.min = '-5000';
+    rpmInputEl.max = '5000';
+    rpmInputEl.step = 'any';
+    rpmInputEl.value = String(state.inputRpm);
+    rpmInputEl.ariaLabel = 'Input motor RPM';
+    rpmInputEl.style.cssText = numInputCss;
+    rpmLabel.appendChild(rpmInputEl);
+
+    rpmSliderEl = document.createElement('input');
+    rpmSliderEl.type = 'range';
+    rpmSliderEl.min = '-120';
+    rpmSliderEl.max = '120';
+    rpmSliderEl.step = '1';
+    rpmSliderEl.value = String(Math.max(-120, Math.min(120, state.inputRpm)));
+    rpmSliderEl.ariaLabel = 'Motor input RPM slider';
+    rpmSliderEl.style.cssText = 'width:clamp(54px, 14vw, 86px); accent-color:var(--accent-red); cursor:pointer; margin:0; touch-action:pan-x;';
+
+    const outRpmLabel = document.createElement('label');
+    outRpmLabel.style.cssText = 'display:inline-flex; align-items:center; gap:4px; color:var(--text-main); font-size:0.7rem;';
+    outRpmLabel.textContent = 'Out';
+
+    outRpmInputEl = document.createElement('input');
+    outRpmInputEl.type = 'number';
+    outRpmInputEl.min = '-5000';
+    outRpmInputEl.max = '5000';
+    outRpmInputEl.step = 'any';
+    outRpmInputEl.value = formatRpm(getOutputRpm());
+    outRpmInputEl.ariaLabel = 'Target output RPM';
+    outRpmInputEl.style.cssText = numInputCss + ';color:var(--accent-red);font-weight:600;';
+    outRpmLabel.appendChild(outRpmInputEl);
+
+    const rpmUnitSpan = document.createElement('span');
+    rpmUnitSpan.style.cssText = 'font-size:0.66rem; color:var(--text-dim);';
+    rpmUnitSpan.textContent = 'RPM';
+
+    function syncRpmUI() {
+      const inValStr = String(Number(state.inputRpm.toFixed(3)));
+      const outRpm = getOutputRpm();
+      const outValStr = kin.isLocked ? '0' : String(Number(outRpm.toFixed(3)));
+
+      if (rpmInputEl && document.activeElement !== rpmInputEl) {
+        rpmInputEl.value = inValStr;
       }
+      if (panelInRpmEl && document.activeElement !== panelInRpmEl) {
+        panelInRpmEl.value = inValStr;
+      }
+      if (rpmSliderEl && document.activeElement !== rpmSliderEl) {
+        rpmSliderEl.value = String(Math.max(-120, Math.min(120, state.inputRpm)));
+      }
+      if (dirBtnEl) {
+        dirBtnEl.textContent = state.inputRpm >= 0 ? 'Fwd ↻' : 'Rev ↺';
+      }
+      if (outRpmInputEl) {
+        outRpmInputEl.disabled = kin.isLocked;
+        if (document.activeElement !== outRpmInputEl) {
+          outRpmInputEl.value = outValStr;
+        }
+      }
+      if (panelOutRpmEl) {
+        panelOutRpmEl.disabled = kin.isLocked;
+        if (document.activeElement !== panelOutRpmEl) {
+          panelOutRpmEl.value = outValStr;
+        }
+      }
+    }
+
+    function applyInputRpmChange(nextRpm) {
+      state.inputRpm = Math.max(-5000, Math.min(5000, nextRpm));
+      if (state.inputRpm !== 0 && !isPlaying) {
+        isPlaying = true;
+        if (playBtnEl) playBtnEl.textContent = 'Pause';
+      }
+      syncRpmUI();
+      lastHudKey = '';
+      updateHud(theta);
+    }
+
+    dirBtnEl.addEventListener('click', () => {
+      state.inputRpm = -state.inputRpm;
+      syncRpmUI();
+      lastHudKey = '';
+      updateHud(theta);
     });
 
-    sliderEl = document.createElement('input');
-    sliderEl.type = 'range';
-    sliderEl.min = '-1';
-    sliderEl.max = '1';
-    sliderEl.step = '0.0005';
-    sliderEl.value = '0';
-    sliderEl.ariaLabel = 'Output revolution cycle progress (forward and reverse)';
-    sliderEl.style.cssText = 'width:clamp(56px, 16vw, 92px); accent-color:var(--accent-red); cursor:pointer; margin:0; touch-action:pan-x;';
-    sliderEl.addEventListener('input', () => {
-      isPlaying = false;
-      if (playBtnEl) playBtnEl.textContent = 'Play';
-      const frac = parseFloat(sliderEl.value);
-      targetTheta = frac * kin.fullCycleCarrierRad;
-    });
+    for (const evt of ['input', 'change']) {
+      rpmInputEl.addEventListener(evt, () => {
+        const val = parseFloat(rpmInputEl.value);
+        if (Number.isNaN(val)) return;
+        applyInputRpmChange(val);
+      });
 
-    readoutEl = document.createElement('span');
-    readoutEl.style.cssText = 'min-width:38px; text-align:right; color:var(--text-main); font-weight:600;';
+      outRpmInputEl.addEventListener(evt, () => {
+        if (kin.isLocked) return;
+        const targetOut = parseFloat(outRpmInputEl.value);
+        if (Number.isNaN(targetOut)) return;
+        applyInputRpmChange(targetOut * kin.reductionRatio);
+      });
+    }
+
+    rpmSliderEl.addEventListener('input', () => {
+      const val = parseFloat(rpmSliderEl.value);
+      if (Number.isNaN(val)) return;
+      applyInputRpmChange(val);
+    });
 
     const zeroBtn = document.createElement('button');
     zeroBtn.type = 'button';
@@ -739,9 +853,11 @@ export async function mountZeroDriveViewer(container, options = {}) {
     zeroBtn.style.cssText = 'padding:4px 7px; font-size:0.72rem; border-radius:999px; line-height:1.1;';
     zeroBtn.textContent = '↺';
     zeroBtn.addEventListener('click', () => {
-      isPlaying = false;
-      if (playBtnEl) playBtnEl.textContent = 'Play';
+      theta = 0;
       targetTheta = 0;
+      applyKinematics(0);
+      lastHudKey = '';
+      updateHud(0);
       camera.position.copy(defaultCamPos);
       controls.target.set(0, 0, 0);
       controls.update();
@@ -757,8 +873,10 @@ export async function mountZeroDriveViewer(container, options = {}) {
 
     hud.appendChild(playBtnEl);
     hud.appendChild(dirBtnEl);
-    hud.appendChild(sliderEl);
-    hud.appendChild(readoutEl);
+    hud.appendChild(rpmLabel);
+    hud.appendChild(rpmSliderEl);
+    hud.appendChild(outRpmLabel);
+    hud.appendChild(rpmUnitSpan);
     hud.appendChild(zeroBtn);
     hud.appendChild(paramsToggleBtn);
     container.appendChild(hud);
@@ -767,23 +885,28 @@ export async function mountZeroDriveViewer(container, options = {}) {
     const startExpanded = (container.clientWidth || window.innerWidth) >= 720;
     paramsPanel.hidden = !startExpanded;
     paramsPanel.style.cssText = [
-      'position:absolute', 'right:12px', 'bottom:56px',
+      'position:absolute', 'right:12px', 'top:64px',
       'display:grid', 'grid-template-columns:repeat(2, minmax(0, 1fr))', 'gap:7px 10px',
       'padding:10px 12px', 'border-radius:10px',
       'background:var(--bg-glass)', 'backdrop-filter:blur(12px)',
       '-webkit-backdrop-filter:blur(12px)',
       'border:1px solid var(--border-subtle)',
       'font-family:var(--font-mono)', 'font-size:0.71rem', 'color:var(--text-muted)',
-      'z-index:11', 'width:264px', 'max-width:calc(100% - 24px)',
-      'max-height:calc(100% - 110px)', 'overflow-y:auto'
+      'z-index:21', 'width:264px', 'max-width:calc(100% - 24px)',
+      'max-height:calc(100% - 150px)', 'overflow-y:auto',
+      'user-select:text', '-webkit-user-select:text', 'touch-action:auto'
     ].join(';');
     if (paramsPanel.hidden) paramsPanel.style.display = 'none';
+    for (const ev of ['pointerdown', 'touchstart', 'wheel']) {
+      paramsPanel.addEventListener(ev, (e) => e.stopPropagation());
+    }
 
     const inputStyle = [
       'width:100%', 'padding:4px 6px', 'border-radius:6px',
       'border:1px solid var(--border-subtle)',
       'background:var(--bg-surface-elevated)', 'color:var(--text-main)',
-      'font-family:var(--font-mono)', 'font-size:0.75rem', 'margin-top:3px'
+      'font-family:var(--font-mono)', 'font-size:0.75rem', 'margin-top:3px',
+      'user-select:text', '-webkit-user-select:text', 'touch-action:auto'
     ].join(';');
 
     paramsPanel.innerHTML = `
@@ -794,6 +917,12 @@ export async function mountZeroDriveViewer(container, options = {}) {
           <button type="button" data-action="reset-default" class="btn-ctrl" style="padding:2px 6px; font-size:0.64rem; border-radius:999px;">Reset</button>
         </div>
       </div>
+      <label style="display:block;">Input RPM
+        <input type="number" data-param="panelInRpm" min="-5000" max="5000" step="any" value="${state.inputRpm}" style="${inputStyle}">
+      </label>
+      <label style="display:block;">Output RPM
+        <input type="number" data-param="panelOutRpm" min="-5000" max="5000" step="any" value="${formatRpm(getOutputRpm())}" style="${inputStyle}; color:var(--accent-red); font-weight:600;">
+      </label>
       <label style="display:block;">Module (m)
         <input type="number" data-param="module" min="0.25" max="8" step="0.05" value="${state.module.toFixed(2)}" style="${inputStyle}">
       </label>
@@ -836,6 +965,20 @@ export async function mountZeroDriveViewer(container, options = {}) {
     const paramNoteEl = paramsPanel.querySelector('[data-param-note]');
     const eqLineEl = paramsPanel.querySelector('[data-eq-line]');
     ratioPanelEl = paramsPanel.querySelector('[data-ratio-val]');
+    panelInRpmEl = paramsPanel.querySelector('[data-param="panelInRpm"]');
+    panelOutRpmEl = paramsPanel.querySelector('[data-param="panelOutRpm"]');
+
+    for (const evt of ['input', 'change']) {
+      panelInRpmEl.addEventListener(evt, () => {
+        const val = parseFloat(panelInRpmEl.value);
+        if (!Number.isNaN(val)) applyInputRpmChange(val);
+      });
+      panelOutRpmEl.addEventListener(evt, () => {
+        if (kin.isLocked) return;
+        const val = parseFloat(panelOutRpmEl.value);
+        if (!Number.isNaN(val)) applyInputRpmChange(val * kin.reductionRatio);
+      });
+    }
 
     function updateParamInfo() {
       if (ratioPanelEl) {
@@ -856,6 +999,7 @@ export async function mountZeroDriveViewer(container, options = {}) {
       }
       paramNoteEl.textContent = notes.join(' · ');
       paramNoteEl.style.color = kin.planetsOverlap ? 'var(--accent-red)' : 'var(--text-dim)';
+      syncRpmUI();
     }
     updateParamInfo();
 
@@ -881,6 +1025,7 @@ export async function mountZeroDriveViewer(container, options = {}) {
       const input = e.target.closest('input[data-param]');
       if (!input) return;
       const key = input.getAttribute('data-param');
+      if (key === 'panelInRpm' || key === 'panelOutRpm') return;
 
       if (key === 'lockCoaxial') {
         state.lockCoaxial = input.checked;
@@ -1002,213 +1147,28 @@ export async function mountZeroDriveViewer(container, options = {}) {
     s2Pivot.rotation.y = kin.outputFactor * carrierAngle;
   }
 
-  let lastHudKey = '';
   function updateHud(carrierAngle) {
-    const hudKey = `${Math.round(carrierAngle * 5000)}|${state.z1}|${state.z2}|${state.z3}|${state.z4}|${state.module.toFixed(3)}|${state.planets}|${state.idMm.toFixed(1)}`;
+    const hudKey = `${Math.round(carrierAngle * 5000)}|${state.inputRpm}|${state.z1}|${state.z2}|${state.z3}|${state.z4}|${state.module.toFixed(3)}|${state.planets}|${state.idMm.toFixed(1)}`;
     if (hudKey === lastHudKey) return;
     lastHudKey = hudKey;
 
     const revIn = carrierAngle / (Math.PI * 2);
     const revOut = (carrierAngle * kin.outputFactor) / (Math.PI * 2);
-    const sliderFrac = Math.max(-1, Math.min(1, carrierAngle / Math.max(kin.fullCycleCarrierRad, 0.001)));
+    const outRpm = getOutputRpm();
 
-    if (sliderEl && document.activeElement !== sliderEl) {
-      sliderEl.value = sliderFrac.toFixed(4);
-    }
-    if (readoutEl) {
-      const degOut = Math.round(revOut * 360);
-      readoutEl.textContent = `${degOut}°`;
-    }
     if (telemetryEl) {
       const outDeg = revOut * 360;
-      const inDeg = revIn * 360;
       const ratioStr = formatRatioEq(kin);
       telemetryEl.innerHTML =
         `<span style="color:var(--text-main); font-weight:600;">In:Out = <strong style="color:var(--accent-red);">${ratioStr}</strong></span>` +
-        `<span>In: <strong style="color:var(--text-main)">${revIn.toFixed(2)} rev</strong> (${inDeg.toFixed(0)}°)</span>` +
-        `<span>Out (O): <strong style="color:var(--text-main)">${revOut.toFixed(3)} rev</strong> (${outDeg.toFixed(1)}°)</span>` +
+        `<span>In: <strong style="color:var(--text-main)">${formatRpm(state.inputRpm)} RPM</strong> (${revIn.toFixed(2)} rev)</span>` +
+        `<span>Out (O): <strong style="color:var(--accent-red)">${formatRpm(outRpm)} RPM</strong> (${outDeg.toFixed(1)}°)</span>` +
         `<span>I:${state.z1} · p1:${state.z2} · p0:${state.z3} · O:${state.z4} · m=${state.module.toFixed(2)}</span>`;
     }
   }
 
-  function addCarrierDelta(deltaRad) {
-    isPlaying = false;
-    if (playBtnEl) playBtnEl.textContent = 'Play';
-    targetTheta += deltaRad;
-  }
-
   if (interactiveCamera) {
-    const el = renderer.domElement;
-
-    el.addEventListener(
-      'wheel',
-      (e) => {
-        e.preventDefault();
-        const rawDelta = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
-        if (e.ctrlKey) {
-          addCarrierDelta(-rawDelta * 0.035);
-          return;
-        }
-        const radStep = Math.abs(rawDelta) >= 80
-          ? Math.sign(rawDelta) * 0.35
-          : rawDelta * 0.004;
-        addCarrierDelta(radStep);
-      },
-      { passive: false }
-    );
-
-    const activeTouches = new Map();
-    let lastPinchDist = null;
-    let lastTouchPinchDist = null;
-    let isPinching = false;
-    let usedPointerPinch = false;
-    let pinchResetTimer = null;
-    let downPos = null;
-    let clickTimer = null;
-
-    function getPinchScale() {
-      const minDim = Math.max(Math.min(container.clientWidth || 360, container.clientHeight || 360), 220);
-      return (Math.PI * 3) / (minDim * 0.55);
-    }
-
-    function getPointerDistance() {
-      const pts = Array.from(activeTouches.values());
-      return Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-    }
-
-    function getTouchDistance(touches) {
-      return Math.hypot(
-        touches[1].clientX - touches[0].clientX,
-        touches[1].clientY - touches[0].clientY
-      );
-    }
-
-    function clearPinchSoon() {
-      clearTimeout(pinchResetTimer);
-      pinchResetTimer = setTimeout(() => {
-        isPinching = false;
-        usedPointerPinch = false;
-      }, 120);
-    }
-
-    el.addEventListener(
-      'pointerdown',
-      (e) => {
-        if (e.pointerType === 'mouse') return;
-        activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        if (activeTouches.size >= 2) {
-          isPinching = true;
-          controls.enabled = false;
-          downPos = null;
-          clearTimeout(clickTimer);
-          clearTimeout(pinchResetTimer);
-          lastPinchDist = getPointerDistance();
-          e.stopImmediatePropagation();
-        }
-      },
-      { capture: true }
-    );
-
-    el.addEventListener(
-      'pointermove',
-      (e) => {
-        if (e.pointerType === 'mouse' || !activeTouches.has(e.pointerId)) return;
-        activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        if (activeTouches.size === 2) {
-          isPinching = true;
-          usedPointerPinch = true;
-          controls.enabled = false;
-          const dist = getPointerDistance();
-          if (lastPinchDist !== null) {
-            addCarrierDelta((dist - lastPinchDist) * getPinchScale());
-          }
-          lastPinchDist = dist;
-          e.stopImmediatePropagation();
-        }
-      },
-      { capture: true }
-    );
-
-    function onTouchPointerEnd(e) {
-      if (!activeTouches.has(e.pointerId)) return;
-      activeTouches.delete(e.pointerId);
-      if (activeTouches.size < 2) lastPinchDist = null;
-      if (activeTouches.size === 0) {
-        controls.enabled = interactiveCamera;
-        if (isPinching) clearPinchSoon();
-      } else if (isPinching) {
-        e.stopImmediatePropagation();
-      }
-    }
-
-    el.addEventListener('pointerup', onTouchPointerEnd, { capture: true });
-    el.addEventListener('pointercancel', onTouchPointerEnd, { capture: true });
-
-    el.addEventListener(
-      'touchstart',
-      (e) => {
-        if (e.touches.length >= 2) {
-          e.preventDefault();
-          isPinching = true;
-          controls.enabled = false;
-          downPos = null;
-          clearTimeout(clickTimer);
-          clearTimeout(pinchResetTimer);
-          lastTouchPinchDist = getTouchDistance(e.touches);
-        }
-      },
-      { passive: false }
-    );
-
-    el.addEventListener(
-      'touchmove',
-      (e) => {
-        if (e.touches.length >= 2) {
-          e.preventDefault();
-          isPinching = true;
-          controls.enabled = false;
-          const dist = getTouchDistance(e.touches);
-          if (!usedPointerPinch && lastTouchPinchDist !== null) {
-            addCarrierDelta((dist - lastTouchPinchDist) * getPinchScale());
-          }
-          lastTouchPinchDist = dist;
-        }
-      },
-      { passive: false }
-    );
-
-    function onTouchEnd(e) {
-      if (e.touches.length < 2) lastTouchPinchDist = null;
-      if (e.touches.length === 0) {
-        controls.enabled = interactiveCamera;
-        if (isPinching) clearPinchSoon();
-      }
-    }
-
-    el.addEventListener('touchend', onTouchEnd, { passive: true });
-    el.addEventListener('touchcancel', onTouchEnd, { passive: true });
-
-    for (const evt of ['gesturestart', 'gesturechange', 'gestureend']) {
-      el.addEventListener(evt, (e) => e.preventDefault(), { passive: false });
-    }
-
-    el.addEventListener('pointerdown', (e) => {
-      if (isPinching || activeTouches.size >= 2) return;
-      downPos = { x: e.clientX, y: e.clientY };
-    });
-    el.addEventListener('pointerup', (e) => {
-      if (isPinching || !downPos || (e.pointerType === 'mouse' && e.button !== 0)) return;
-      const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
-      downPos = null;
-      if (dist > 6) return;
-      clearTimeout(clickTimer);
-      clickTimer = setTimeout(() => {
-        addCarrierDelta(driveDir * Math.PI * 0.5);
-      }, 220);
-    });
-
-    el.addEventListener('dblclick', () => {
-      clearTimeout(clickTimer);
+    renderer.domElement.addEventListener('dblclick', () => {
       isPlaying = !isPlaying;
       if (playBtnEl) playBtnEl.textContent = isPlaying ? 'Pause' : 'Play';
     });
@@ -1232,10 +1192,11 @@ export async function mountZeroDriveViewer(container, options = {}) {
     const dt = Math.min((now - lastTime) / 1000, 0.05);
     lastTime = now;
 
-    if (isPlaying) {
-      targetTheta += dt * playSpeed * driveDir;
+    if (isPlaying && state.inputRpm !== 0) {
+      const omegaIn = (state.inputRpm * Math.PI * 2) / 60; // rad/s
+      targetTheta += dt * omegaIn;
       theta = targetTheta;
-    } else {
+    } else if (!interactiveCamera) {
       theta += (targetTheta - theta) * 0.16;
     }
 
