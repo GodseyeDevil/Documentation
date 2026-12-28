@@ -8,29 +8,29 @@
 :root,
 :root[data-theme="dark"] {
   color-scheme: dark;
-  /* Color Palette - Pure Pitch Black & Crimson Aesthetic (Dark Default) */
+  /* Color Palette - Pitch Black & Deep Blood Red Aesthetic (Dark Default) */
   --bg-dark: #000000;
-  --bg-surface: #08080a;
-  --bg-surface-elevated: #121215;
-  --bg-glass: rgba(0, 0, 0, 0.86);
+  --bg-surface: #090303;
+  --bg-surface-elevated: #140505;
+  --bg-glass: rgba(0, 0, 0, 0.88);
   
-  --border-subtle: rgba(255, 255, 255, 0.09);
-  --border-glow: rgba(255, 42, 75, 0.38);
-  --border-focus: #ff2a4b;
+  --border-subtle: rgba(160, 20, 20, 0.24);
+  --border-glow: rgba(168, 8, 8, 0.55);
+  --border-focus: #9e0b0b;
 
-  --text-main: #f6eff1;
-  --text-muted: #9e8a8e;
-  --text-dim: #6a5357;
-  --text-quote: #e5d8db;
+  --text-main: #ededed;
+  --text-muted: #a39595;
+  --text-dim: #735c5c;
+  --text-quote: #e3dada;
 
-  /* Red & Crimson Accents */
-  --accent-red: #ff2a4b;
-  --accent-crimson: #c51636;
-  --accent-ruby: #ff4d6d;
-  --accent-coral: #ff758f;
-  --accent-rose: #ff3366;
-  --accent-amber: #ff9f43;
-  --accent-violet: #d946ef;
+  /* Blood Red & Dark Crimson Accents (zero pink/rose shift) */
+  --accent-red: #9e0000;
+  --accent-crimson: #660000;
+  --accent-ruby: #c21818;
+  --accent-coral: #a81c1c;
+  --accent-rose: #800000;
+  --accent-amber: #b85d00;
+  --accent-violet: #7a0018;
 
   /* Backward Compatibility Aliases for components referencing legacy tokens */
   --accent-emerald: var(--accent-red);
@@ -40,31 +40,31 @@
   --bg-glow-1: transparent;
   --bg-glow-2: transparent;
   --grid-line: transparent;
-  --scrollbar-thumb: #1f1f24;
-  --h1-gradient: linear-gradient(135deg, #ffffff 40%, var(--accent-red) 100%);
-  --link-hover: #ffffff;
+  --scrollbar-thumb: #2b0b0b;
+  --h1-gradient: linear-gradient(135deg, #c40000 0%, #6e0000 100%);
+  --link-hover: #e02424;
   --btn-hover-text: #ffffff;
   --tree-toggle-hover-text: #ffffff;
   --eq-secondary: var(--accent-coral);
-  --logo-shadow: drop-shadow(0 0 8px rgba(255, 42, 75, 0.55));
-  --logo-shadow-hover: drop-shadow(0 0 14px rgba(255, 42, 75, 0.85));
+  --logo-shadow: drop-shadow(0 0 8px rgba(158, 0, 0, 0.65));
+  --logo-shadow-hover: drop-shadow(0 0 14px rgba(185, 10, 10, 0.9));
   --tree-icon-filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
   --hobberman-icon-filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
-  --active-file-bg: rgba(255, 42, 75, 0.12);
-  --active-file-border: rgba(255, 42, 75, 0.32);
-  --active-file-shadow: 0 0 12px rgba(255, 42, 75, 0.15);
+  --active-file-bg: rgba(139, 0, 0, 0.22);
+  --active-file-border: rgba(168, 8, 8, 0.45);
+  --active-file-shadow: 0 0 12px rgba(139, 0, 0, 0.28);
 
   /* Documentation Tree Variables */
-  --tree-line: rgba(255, 42, 75, 0.28);
-  --tree-line-active: #ff2a4b;
-  --tree-hover: rgba(255, 42, 75, 0.1);
-  --tree-item-bg: rgba(255, 255, 255, 0.02);
+  --tree-line: rgba(139, 0, 0, 0.42);
+  --tree-line-active: #b80c0c;
+  --tree-hover: rgba(139, 0, 0, 0.18);
+  --tree-item-bg: rgba(139, 0, 0, 0.05);
 
   /* Shadows */
-  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.55);
-  --shadow-md: 0 8px 28px rgba(0, 0, 0, 0.7);
-  --shadow-glow: 0 0 24px rgba(255, 42, 75, 0.25);
-  --shadow-glow-intense: 0 0 36px rgba(255, 42, 75, 0.45);
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.6);
+  --shadow-md: 0 8px 28px rgba(0, 0, 0, 0.75);
+  --shadow-glow: 0 0 24px rgba(139, 0, 0, 0.35);
+  --shadow-glow-intense: 0 0 36px rgba(158, 0, 0, 0.55);
 
   /* Typography */
   --font-sans: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -75,54 +75,54 @@
 :root[data-theme="light"] {
   color-scheme: light;
 
-  --bg-dark: #f7f3f4;
+  --bg-dark: #f4f4f4;
   --bg-surface: #ffffff;
-  --bg-surface-elevated: #efe6e8;
-  --bg-glass: rgba(247, 243, 244, 0.86);
+  --bg-surface-elevated: #e8e8e8;
+  --bg-glass: rgba(244, 244, 244, 0.9);
 
-  --border-subtle: rgba(36, 14, 19, 0.11);
-  --border-glow: rgba(217, 20, 56, 0.35);
-  --border-focus: #d91438;
+  --border-subtle: rgba(40, 10, 10, 0.14);
+  --border-glow: rgba(139, 0, 0, 0.45);
+  --border-focus: #8b0000;
 
-  --text-main: #1b0c10;
-  --text-muted: #564246;
-  --text-dim: #796267;
-  --text-quote: #2c161b;
+  --text-main: #140808;
+  --text-muted: #4a3f3f;
+  --text-dim: #6e6262;
+  --text-quote: #211010;
 
-  --accent-red: #d91438;
-  --accent-crimson: #a80d2a;
-  --accent-ruby: #be123c;
-  --accent-coral: #c81e46;
-  --accent-rose: #d91448;
-  --accent-amber: #d97706;
-  --accent-violet: #a21caf;
+  --accent-red: #8b0000;
+  --accent-crimson: #5c0000;
+  --accent-ruby: #990000;
+  --accent-coral: #7a0000;
+  --accent-rose: #660000;
+  --accent-amber: #a14d00;
+  --accent-violet: #5c0018;
 
-  --bg-glow-1: rgba(217, 20, 56, 0.06);
-  --bg-glow-2: rgba(168, 13, 42, 0.04);
-  --grid-line: rgba(168, 13, 42, 0.045);
-  --scrollbar-thumb: #d5c5c9;
-  --h1-gradient: linear-gradient(135deg, #1b0c10 35%, var(--accent-red) 100%);
-  --link-hover: #9f1239;
-  --btn-hover-text: #1b0c10;
-  --tree-toggle-hover-text: #1b0c10;
-  --eq-secondary: #1d4ed8;
-  --logo-shadow: invert(1) drop-shadow(0 2px 6px rgba(217, 20, 56, 0.35));
-  --logo-shadow-hover: invert(1) drop-shadow(0 3px 10px rgba(217, 20, 56, 0.55));
-  --tree-icon-filter: drop-shadow(0 1px 2px rgba(27, 12, 16, 0.18));
-  --hobberman-icon-filter: invert(0.88) drop-shadow(0 1px 2px rgba(27, 12, 16, 0.18));
-  --active-file-bg: rgba(217, 20, 56, 0.09);
-  --active-file-border: rgba(217, 20, 56, 0.3);
-  --active-file-shadow: 0 2px 10px rgba(217, 20, 56, 0.12);
+  --bg-glow-1: transparent;
+  --bg-glow-2: transparent;
+  --grid-line: rgba(0, 0, 0, 0.04);
+  --scrollbar-thumb: #bdbdbd;
+  --h1-gradient: linear-gradient(135deg, #8b0000 0%, #4a0000 100%);
+  --link-hover: #5c0000;
+  --btn-hover-text: #140808;
+  --tree-toggle-hover-text: #140808;
+  --eq-secondary: #1e3a8a;
+  --logo-shadow: invert(1) drop-shadow(0 2px 6px rgba(139, 0, 0, 0.35));
+  --logo-shadow-hover: invert(1) drop-shadow(0 3px 10px rgba(139, 0, 0, 0.6));
+  --tree-icon-filter: drop-shadow(0 1px 2px rgba(20, 8, 8, 0.18));
+  --hobberman-icon-filter: invert(0.88) drop-shadow(0 1px 2px rgba(20, 8, 8, 0.18));
+  --active-file-bg: rgba(139, 0, 0, 0.1);
+  --active-file-border: rgba(139, 0, 0, 0.35);
+  --active-file-shadow: 0 2px 10px rgba(139, 0, 0, 0.16);
 
-  --tree-line: rgba(217, 20, 56, 0.25);
-  --tree-line-active: #d91438;
-  --tree-hover: rgba(217, 20, 56, 0.08);
-  --tree-item-bg: rgba(36, 14, 19, 0.025);
+  --tree-line: rgba(139, 0, 0, 0.32);
+  --tree-line-active: #8b0000;
+  --tree-hover: rgba(139, 0, 0, 0.08);
+  --tree-item-bg: rgba(0, 0, 0, 0.025);
 
-  --shadow-sm: 0 2px 8px rgba(27, 12, 16, 0.06);
-  --shadow-md: 0 8px 24px rgba(27, 12, 16, 0.09);
-  --shadow-glow: 0 0 22px rgba(217, 20, 56, 0.14);
-  --shadow-glow-intense: 0 0 32px rgba(217, 20, 56, 0.25);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.09);
+  --shadow-glow: 0 0 22px rgba(139, 0, 0, 0.18);
+  --shadow-glow-intense: 0 0 32px rgba(139, 0, 0, 0.32);
 }
 
 /* ==========================================================================
@@ -162,7 +162,7 @@ body {
 
 /* Selection & Focus */
 ::selection {
-  background: rgba(255, 42, 75, 0.35);
+  background: rgba(153, 0, 0, 0.45);
   color: #ffffff;
 }
 
@@ -230,44 +230,35 @@ nav .nav-inner {
   gap: 12px;
 }
 
-.theme-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 999px;
-  background: var(--bg-surface-elevated);
-  border: 1px solid var(--border-subtle);
-}
-
-.theme-opt {
+.theme-toggle-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   padding: 0;
-  border: none;
   border-radius: 999px;
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
-}
-
-.theme-opt:hover {
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
   color: var(--text-main);
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
 }
 
-.theme-opt.active {
-  background: var(--accent-red);
-  color: #ffffff;
-  box-shadow: 0 0 10px var(--border-glow);
+.theme-toggle-btn:hover {
+  border-color: var(--border-glow);
+  color: var(--accent-red);
+  box-shadow: 0 0 12px var(--border-glow);
+  transform: translateY(-1px);
 }
 
-.theme-opt svg {
-  width: 15px;
-  height: 15px;
+.theme-toggle-btn:active {
+  transform: scale(0.95);
+}
+
+.theme-toggle-btn svg {
+  width: 17px;
+  height: 17px;
   display: block;
 }
 
@@ -382,7 +373,7 @@ a {
   text-decoration: none;
   font-weight: 500;
   transition: color 0.2s ease, text-decoration-color 0.2s ease, border-color 0.2s ease;
-  border-bottom: 1px dotted rgba(255, 77, 109, 0.45);
+  border-bottom: 1px dotted rgba(168, 16, 16, 0.5);
 }
 
 a:hover {
@@ -406,7 +397,7 @@ a:hover {
 }
 
 .hero-card:hover {
-  border-color: rgba(255, 42, 75, 0.35);
+  border-color: rgba(153, 0, 0, 0.48);
   box-shadow: var(--shadow-md), var(--shadow-glow);
 }
 
@@ -418,7 +409,7 @@ a:hover {
   width: 4px;
   height: 100%;
   background: linear-gradient(to bottom, var(--accent-red), var(--accent-crimson));
-  box-shadow: 0 0 10px rgba(255, 42, 75, 0.35);
+  box-shadow: 0 0 10px rgba(153, 0, 0, 0.45);
 }
 
 .hero-quote {
@@ -537,6 +528,10 @@ a:hover {
 @media (max-width: 600px) {
   .playground-grid {
     grid-template-columns: 1fr;
+  }
+
+  .playground-card-preview {
+    height: 200px;
   }
 }
 
@@ -755,7 +750,7 @@ a:hover {
 }
 
 .equations:hover {
-  border-color: rgba(255, 42, 75, 0.25);
+  border-color: rgba(153, 0, 0, 0.4);
 }
 
 .equation {
@@ -808,7 +803,7 @@ img, video, iframe {
 }
 
 img:hover, video:hover, iframe:hover {
-  border-color: rgba(255, 42, 75, 0.25);
+  border-color: rgba(153, 0, 0, 0.4);
 }
 
 video {
@@ -865,6 +860,10 @@ footer {
    Responsive Adaptations
    ========================================================================== */
 @media (max-width: 600px) {
+  nav .nav-inner {
+    padding: 0.65rem 1rem;
+  }
+
   .site-container, .content {
     padding: 0 1rem 3rem;
   }

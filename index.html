@@ -6,10 +6,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description"
     content="Forge - A personal workspace and documentation of kinetic mechanisms, machines, and kinematics by GodseyeDevil.">
-  <title>Forge // Kinetic Engineering & Fabrication</title>
+  <title>Forge </title>
   <link rel="icon" type="image/x-icon" href="./media/favicon.svg">
   <script>
-    (function(){try{var s=window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark",t=s,l=null,w=null;try{var r1=localStorage.getItem("forge_theme_state");if(r1)l=JSON.parse(r1)}catch(e){}try{if(window.name&&window.name.indexOf("forge_theme:")===0)w=JSON.parse(window.name.slice(12))}catch(e){}var d=(l&&w)?((w.ts||0)>(l.ts||0)?w:l):(w||l);if(d&&(d.theme==="light"||d.theme==="dark")&&(!d.sys||d.sys===s)){t=d.theme}else{var p=JSON.stringify({theme:t,sys:s,ts:Date.now()});try{localStorage.setItem("forge_theme_state",p)}catch(e){}try{window.name="forge_theme:"+p}catch(e){}}document.documentElement.setAttribute("data-theme",t)}catch(e){}})();
+    (function () { try { var s = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark", t = s, l = null, w = null; try { var r1 = localStorage.getItem("forge_theme_state"); if (r1) l = JSON.parse(r1) } catch (e) { } try { if (window.name && window.name.indexOf("forge_theme:") === 0) w = JSON.parse(window.name.slice(12)) } catch (e) { } var d = (l && w) ? ((w.ts || 0) > (l.ts || 0) ? w : l) : (w || l); if (d && (d.theme === "light" || d.theme === "dark") && (!d.sys || d.sys === s)) { t = d.theme } else { var p = JSON.stringify({ theme: t, sys: s, ts: Date.now() }); try { localStorage.setItem("forge_theme_state", p) } catch (e) { } try { window.name = "forge_theme:" + p } catch (e) { } } document.documentElement.setAttribute("data-theme", t) } catch (e) { } })();
   </script>
   <link rel="stylesheet" href="./style.css">
 </head>
@@ -146,14 +146,22 @@
       </div>
 
       <div class="playground-grid" id="playgroundGrid" role="tabpanel" hidden>
-        <a href="./hobberman/playground.html" class="playground-card" data-preview-card="hexagon" data-hover-target="0.25">
+        <a href="./hobberman/playground.html" class="playground-card" data-preview-card="hexagon"
+          data-hover-target="0.25">
           <div class="playground-card-preview" id="previewHexagon"></div>
           <div class="playground-card-title">Hexagon</div>
         </a>
 
-        <a href="./hobberman/virinjonam.html" class="playground-card" data-preview-card="virinjonam" data-hover-target="0.05">
+        <a href="./hobberman/virinjonam.html" class="playground-card" data-preview-card="virinjonam"
+          data-hover-target="0.05">
           <div class="playground-card-preview" id="previewVirinjonam"></div>
           <div class="playground-card-title">Virinjonam</div>
+        </a>
+
+        <a href="./kinematics/0-Drive/playground.html" class="playground-card" data-preview-card="zerodrive"
+          data-hover-target="0.35">
+          <div class="playground-card-preview" id="previewZeroDrive"></div>
+          <div class="playground-card-title">0-Drive</div>
         </a>
       </div>
     </section>
@@ -189,6 +197,7 @@
   </script>
   <script type="module">
     import { mountKinematicViewer } from './tools/fusion360_kinematic_exporter/kinematic-viewer.js';
+    import { mountZeroDriveViewer } from './kinematics/0-Drive/zero-drive-viewer.js';
 
     let mounted = false;
     const controllers = {};
@@ -199,6 +208,7 @@
 
       const hexEl = document.getElementById('previewHexagon');
       const virEl = document.getElementById('previewVirinjonam');
+      const zeroEl = document.getElementById('previewZeroDrive');
 
       const tasks = [];
       if (hexEl) {
@@ -225,6 +235,22 @@
             interactiveCamera: false
           }).then((ctrl) => {
             controllers.virinjonam = ctrl;
+          })
+        );
+      }
+
+      if (zeroEl) {
+        tasks.push(
+          mountZeroDriveViewer(zeroEl, {
+            z1: 60,
+            z2: 61,
+            z3: 60,
+            z4: 61,
+            module: 1,
+            showHud: false,
+            interactiveCamera: false
+          }).then((ctrl) => {
+            controllers.zerodrive = ctrl;
           })
         );
       }

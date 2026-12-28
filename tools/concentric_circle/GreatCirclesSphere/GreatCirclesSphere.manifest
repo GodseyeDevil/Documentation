@@ -1,0 +1,11 @@
+{
+  "autodeskProduct": "Fusion360",
+  "type": "script",
+  "author": "GreatCirclesSphere Generator",
+  "description": {
+    "": "Generates n great circles on a sphere with equal arc distances between adjacent intersection (meeting) points."
+  },
+  "version": "1.0.0",
+  "supportedOS": "windows|mac",
+  "editEnabled": true
+}

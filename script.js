@@ -116,59 +116,52 @@ function initThemeManager() {
   }
 }
 
-function updateThemeSwitchUI(activeTheme) {
-  const switchEl = document.getElementById("themeToggleGroup");
-  if (!switchEl) return;
+const THEME_ICONS = {
+  dark: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+  </svg>`,
+  light: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="4"/>
+    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+  </svg>`
+};
 
-  const buttons = switchEl.querySelectorAll(".theme-opt");
-  buttons.forEach((btn) => {
-    const choice = btn.getAttribute("data-theme-choice");
-    const isActive = choice === activeTheme;
-    btn.classList.toggle("active", isActive);
-    btn.setAttribute("aria-pressed", String(isActive));
-  });
+function updateThemeSwitchUI(activeTheme) {
+  const btn = document.getElementById("themeToggleBtn");
+  if (!btn) return;
+
+  const isLight = activeTheme === "light";
+  btn.setAttribute("data-current-theme", isLight ? "light" : "dark");
+  btn.setAttribute(
+    "aria-label",
+    isLight ? "Current theme: light. Switch to dark theme" : "Current theme: dark. Switch to light theme"
+  );
+  btn.title = isLight ? "Light theme (click for dark)" : "Dark theme (click for light)";
+  btn.innerHTML = isLight ? THEME_ICONS.light : THEME_ICONS.dark;
 }
 
 function initThemeToggleUI() {
   const navInner = document.querySelector("#navbar .nav-inner");
-  if (!navInner || document.getElementById("themeToggleGroup")) return;
+  if (!navInner || document.getElementById("themeToggleBtn")) return;
 
-  const group = document.createElement("div");
-  group.id = "themeToggleGroup";
-  group.className = "theme-switch";
-  group.setAttribute("role", "group");
-  group.setAttribute("aria-label", "Theme");
-
-  group.innerHTML = `
-    <button type="button" class="theme-opt" data-theme-choice="light" aria-label="Light theme" aria-pressed="false">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="4"/>
-        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
-      </svg>
-    </button>
-    <button type="button" class="theme-opt" data-theme-choice="dark" aria-label="Dark theme" aria-pressed="false">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-      </svg>
-    </button>
-  `;
-
-  navInner.appendChild(group);
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.id = "themeToggleBtn";
+  btn.className = "theme-toggle-btn";
+  navInner.appendChild(btn);
 
   const stored = readStoredThemeState();
   const currentTheme = document.documentElement.getAttribute("data-theme") || (stored ? stored.theme : "dark");
   updateThemeSwitchUI(currentTheme);
 
-  group.addEventListener("click", (e) => {
-    const btn = e.target.closest(".theme-opt");
-    if (!btn) return;
-    const choice = btn.getAttribute("data-theme-choice");
-    if (choice !== "light" && choice !== "dark") return;
+  btn.addEventListener("click", () => {
+    const active = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+    const next = active === "dark" ? "light" : "dark";
 
     const existing = readStoredThemeState();
     const sysRef = isIndexPage() ? getSystemTheme() : (existing ? existing.sys : null);
-    saveThemeState(choice, sysRef);
-    applyTheme(choice);
+    saveThemeState(next, sysRef);
+    applyTheme(next);
   });
 }
 

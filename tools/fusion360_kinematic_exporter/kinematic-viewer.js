@@ -26,6 +26,7 @@ export async function mountKinematicViewer(container, options = {}) {
   container.style.position = 'relative';
   container.style.overflow = 'hidden';
   container.style.userSelect = 'none';
+  container.style.touchAction = interactiveCamera ? 'none' : 'pan-y';
 
   // Loading indicator
   const loaderEl = document.createElement('div');
@@ -80,19 +81,34 @@ export async function mountKinematicViewer(container, options = {}) {
   const isLocalMeshSpace = data.meshSpace === 'local' || !data.meshSpace;
   const animatedParts = [];
 
-  // Pure unlit black solids + crisp white CAD edges (shared materials)
+  // Theme-aware unlit solids + crisp CAD edges (dark: black/white, light: white/black)
+  const isLightTheme = () => document.documentElement.getAttribute('data-theme') === 'light';
+
   const solidMaterial = new THREE.MeshBasicMaterial({
-    color: 0x000000,
+    color: isLightTheme() ? 0xffffff : 0x000000,
     polygonOffset: true,
     polygonOffsetFactor: 1.5,
     polygonOffsetUnits: 1.5
   });
 
   const edgeMaterial = new THREE.LineBasicMaterial({
-    color: 0xffffff,
+    color: isLightTheme() ? 0x000000 : 0xffffff,
     transparent: true,
     opacity: 0.95
   });
+
+  function syncThemeMaterials() {
+    const light = isLightTheme();
+    solidMaterial.color.setHex(light ? 0xffffff : 0x000000);
+    edgeMaterial.color.setHex(light ? 0x000000 : 0xffffff);
+  }
+
+  if (typeof MutationObserver !== 'undefined') {
+    new MutationObserver(syncThemeMaterials).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme']
+    });
+  }
 
   function parseGeometryBundle(buffer) {
     const dv = new DataView(buffer);
@@ -339,19 +355,50 @@ export async function mountKinematicViewer(container, options = {}) {
   stageGroup.scale.setScalar(normScale);
   stageGroup.position.copy(center).multiplyScalar(-normScale);
 
-  const defaultCamPos = new THREE.Vector3(1.5, 2.35, 2.25);
-  camera.position.copy(defaultCamPos);
-  controls.target.set(0, 0, 0);
+  const camDir = new THREE.Vector3(1.5, 2.35, 2.25).normalize();
+  const baseCamDist = Math.hypot(1.5, 2.35, 2.25);
+  const defaultCamPos = new THREE.Vector3().copy(camDir).multiplyScalar(baseCamDist);
+  let lastAspect = 0;
 
-  function updateCameraForAspect(w, h) {
-    const aspect = w / Math.max(h, 1);
-    camera.aspect = aspect;
-    // Widen vertical FOV on portrait mobile screens so horizontal bounds never clip
-    camera.fov = aspect < 1 ? Math.min(72, 42 / Math.pow(aspect, 0.75)) : 42;
-    camera.updateProjectionMatrix();
+  function computeCameraDistance(aspect) {
+    const fovDeg = aspect < 1 ? 46 : 42;
+    const tanHalfV = Math.tan(THREE.MathUtils.degToRad(fovDeg * 0.5));
+    const tanHalfH = tanHalfV * Math.max(aspect, 0.25);
+    // Keep both horizontal & vertical spans framed cleanly around the 2.6-unit assembly
+    return Math.max(baseCamDist, 1.37 / tanHalfV, 1.72 / tanHalfH);
   }
-  updateCameraForAspect(container.clientWidth, Math.max(container.clientHeight, 1));
-  controls.update();
+
+  function updateCameraForAspect(w, h, adjustDist = false) {
+    if (w <= 0 || h <= 0) return;
+    const aspect = w / h;
+    const fovDeg = aspect < 1 ? 46 : 42;
+    const neededDist = computeCameraDistance(aspect);
+    defaultCamPos.copy(camDir).multiplyScalar(neededDist);
+
+    if (!adjustDist || lastAspect <= 0) {
+      camera.position.copy(defaultCamPos);
+    } else {
+      const prevDist = computeCameraDistance(lastAspect);
+      const curOffset = camera.position.clone().sub(controls.target);
+      const curDist = curOffset.length();
+      if (curDist > 0.001) {
+        camera.position.copy(controls.target).add(curOffset.multiplyScalar(neededDist / prevDist));
+      }
+    }
+    lastAspect = aspect;
+    camera.aspect = aspect;
+    camera.fov = fovDeg;
+    camera.updateProjectionMatrix();
+    controls.update();
+  }
+
+  controls.target.set(0, 0, 0);
+  if (container.clientWidth > 0 && container.clientHeight > 0) {
+    updateCameraForAspect(container.clientWidth, container.clientHeight, false);
+  } else {
+    camera.position.copy(defaultCamPos);
+    controls.update();
+  }
 
   // Check whether frame 0 and final frame actually match (seamless loop vs open/close span)
   const hasSeamlessLoop =
@@ -404,7 +451,7 @@ export async function mountKinematicViewer(container, options = {}) {
     sliderEl.step = '0.002';
     sliderEl.value = String(initialT);
     sliderEl.ariaLabel = 'Mechanism actuation percentage';
-    sliderEl.style.cssText = 'width:96px; accent-color:var(--accent-red); cursor:pointer; margin:0; touch-action:pan-x;';
+    sliderEl.style.cssText = 'width:clamp(68px, 22vw, 96px); accent-color:var(--accent-red); cursor:pointer; margin:0; touch-action:pan-x;';
     sliderEl.addEventListener('input', () => {
       isPlaying = false;
       if (playBtnEl) playBtnEl.textContent = 'Play';
@@ -463,12 +510,18 @@ export async function mountKinematicViewer(container, options = {}) {
   }
 
   if (interactiveCamera) {
-    // Wheel / Scroll drives linkage actuation (sensitivity * 100 per standard scroll notch)
-    renderer.domElement.addEventListener(
+    const el = renderer.domElement;
+
+    // Wheel / Scroll + Trackpad/DevTools Pinch (ctrlKey) drives linkage actuation
+    el.addEventListener(
       'wheel',
       (e) => {
         e.preventDefault();
         const rawDelta = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+        if (e.ctrlKey) {
+          applyActuationDelta(-rawDelta * 0.006);
+          return;
+        }
         const step = Math.abs(rawDelta) >= 80
           ? Math.sign(rawDelta) * (sensitivity * 100)
           : rawDelta * sensitivity;
@@ -477,65 +530,159 @@ export async function mountKinematicViewer(container, options = {}) {
       { passive: false }
     );
 
-    // Mobile 2-finger pinch-to-zoom drives linkage actuation smoothly
+    // Responsive pinch-to-zoom tracking across mobile PointerEvents, TouchEvents, and iOS gestures
+    const activeTouches = new Map();
     let lastPinchDist = null;
+    let lastTouchPinchDist = null;
     let isPinching = false;
-    const pinchFactor = Math.max(sensitivity * 10, 0.0014);
-
-    function getTouchDistance(touches) {
-      const dx = touches[1].clientX - touches[0].clientX;
-      const dy = touches[1].clientY - touches[0].clientY;
-      return Math.hypot(dx, dy);
-    }
-
-    renderer.domElement.addEventListener(
-      'touchstart',
-      (e) => {
-        if (e.touches.length === 2) {
-          e.preventDefault();
-          isPinching = true;
-          downPos = null;
-          clearTimeout(clickTimer);
-          lastPinchDist = getTouchDistance(e.touches);
-        }
-      },
-      { passive: false }
-    );
-
-    renderer.domElement.addEventListener(
-      'touchmove',
-      (e) => {
-        if (e.touches.length === 2) {
-          e.preventDefault();
-          const dist = getTouchDistance(e.touches);
-          if (lastPinchDist !== null) {
-            applyActuationDelta((dist - lastPinchDist) * pinchFactor);
-          }
-          lastPinchDist = dist;
-        }
-      },
-      { passive: false }
-    );
-
-    renderer.domElement.addEventListener('touchend', (e) => {
-      if (e.touches.length < 2) {
-        lastPinchDist = null;
-        if (e.touches.length === 0) {
-          setTimeout(() => {
-            isPinching = false;
-          }, 80);
-        }
-      }
-    });
-
-    // Single-click / tap (without drag or pinch) advances 5 steps; double-click/tap toggles
+    let usedPointerPinch = false;
+    let pinchResetTimer = null;
     let downPos = null;
     let clickTimer = null;
-    renderer.domElement.addEventListener('pointerdown', (e) => {
-      if (isPinching) return;
+
+    function getPinchSensitivity() {
+      const minDim = Math.max(Math.min(container.clientWidth || 360, container.clientHeight || 360), 220);
+      return 1 / (minDim * 0.55);
+    }
+
+    function getPointerDistance() {
+      const pts = Array.from(activeTouches.values());
+      return Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+    }
+
+    function getTouchDistance(touches) {
+      return Math.hypot(
+        touches[1].clientX - touches[0].clientX,
+        touches[1].clientY - touches[0].clientY
+      );
+    }
+
+    function clearPinchSoon() {
+      clearTimeout(pinchResetTimer);
+      pinchResetTimer = setTimeout(() => {
+        isPinching = false;
+        usedPointerPinch = false;
+      }, 120);
+    }
+
+    // Capture-phase PointerEvents intercept 2-finger pinch before OrbitControls captures pointers
+    el.addEventListener(
+      'pointerdown',
+      (e) => {
+        if (e.pointerType === 'mouse') return;
+        activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (activeTouches.size >= 2) {
+          isPinching = true;
+          controls.enabled = false;
+          downPos = null;
+          clearTimeout(clickTimer);
+          clearTimeout(pinchResetTimer);
+          lastPinchDist = getPointerDistance();
+          e.stopImmediatePropagation();
+        }
+      },
+      { capture: true }
+    );
+
+    el.addEventListener(
+      'pointermove',
+      (e) => {
+        if (e.pointerType === 'mouse' || !activeTouches.has(e.pointerId)) return;
+        activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (activeTouches.size === 2) {
+          isPinching = true;
+          usedPointerPinch = true;
+          controls.enabled = false;
+          const dist = getPointerDistance();
+          if (lastPinchDist !== null) {
+            applyActuationDelta((dist - lastPinchDist) * getPinchSensitivity());
+          }
+          lastPinchDist = dist;
+          e.stopImmediatePropagation();
+        }
+      },
+      { capture: true }
+    );
+
+    function onTouchPointerEnd(e) {
+      if (!activeTouches.has(e.pointerId)) return;
+      activeTouches.delete(e.pointerId);
+      if (activeTouches.size < 2) {
+        lastPinchDist = null;
+      }
+      if (activeTouches.size === 0) {
+        controls.enabled = interactiveCamera;
+        if (isPinching) {
+          clearPinchSoon();
+        }
+      } else if (isPinching) {
+        e.stopImmediatePropagation();
+      }
+    }
+
+    el.addEventListener('pointerup', onTouchPointerEnd, { capture: true });
+    el.addEventListener('pointercancel', onTouchPointerEnd, { capture: true });
+
+    // Prevent browser page pinch-zoom and provide TouchEvent fallback for WebViews/older iOS
+    el.addEventListener(
+      'touchstart',
+      (e) => {
+        if (e.touches.length >= 2) {
+          e.preventDefault();
+          isPinching = true;
+          controls.enabled = false;
+          downPos = null;
+          clearTimeout(clickTimer);
+          clearTimeout(pinchResetTimer);
+          lastTouchPinchDist = getTouchDistance(e.touches);
+        }
+      },
+      { passive: false }
+    );
+
+    el.addEventListener(
+      'touchmove',
+      (e) => {
+        if (e.touches.length >= 2) {
+          e.preventDefault();
+          isPinching = true;
+          controls.enabled = false;
+          const dist = getTouchDistance(e.touches);
+          if (!usedPointerPinch && lastTouchPinchDist !== null) {
+            applyActuationDelta((dist - lastTouchPinchDist) * getPinchSensitivity());
+          }
+          lastTouchPinchDist = dist;
+        }
+      },
+      { passive: false }
+    );
+
+    function onTouchEnd(e) {
+      if (e.touches.length < 2) {
+        lastTouchPinchDist = null;
+      }
+      if (e.touches.length === 0) {
+        controls.enabled = interactiveCamera;
+        if (isPinching) {
+          clearPinchSoon();
+        }
+      }
+    }
+
+    el.addEventListener('touchend', onTouchEnd, { passive: true });
+    el.addEventListener('touchcancel', onTouchEnd, { passive: true });
+
+    // Block iOS Safari native pinch gesture hijack
+    for (const evt of ['gesturestart', 'gesturechange', 'gestureend']) {
+      el.addEventListener(evt, (e) => e.preventDefault(), { passive: false });
+    }
+
+    // Single-click / tap (without drag or pinch) advances 5 steps; double-click/tap toggles
+    el.addEventListener('pointerdown', (e) => {
+      if (isPinching || activeTouches.size >= 2) return;
       downPos = { x: e.clientX, y: e.clientY };
     });
-    renderer.domElement.addEventListener('pointerup', (e) => {
+    el.addEventListener('pointerup', (e) => {
       if (isPinching || !downPos || (e.pointerType === 'mouse' && e.button !== 0)) return;
       const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
       downPos = null;
@@ -546,7 +693,7 @@ export async function mountKinematicViewer(container, options = {}) {
       }, 220);
     });
 
-    renderer.domElement.addEventListener('dblclick', () => {
+    el.addEventListener('dblclick', () => {
       clearTimeout(clickTimer);
       isPlaying = false;
       if (playBtnEl) playBtnEl.textContent = 'Play';
@@ -560,7 +707,7 @@ export async function mountKinematicViewer(container, options = {}) {
     const w = container.clientWidth;
     const h = container.clientHeight;
     if (w <= 0 || h <= 0) return;
-    updateCameraForAspect(w, h);
+    updateCameraForAspect(w, h, true);
     renderer.setSize(w, h);
   };
   window.addEventListener('resize', onResize);
