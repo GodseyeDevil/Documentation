@@ -27,11 +27,15 @@
   </nav>
 
   <main class="site-container">
-    <header style="margin-top: 1.5rem;">
-      <h1>0-Drive</h1>
-      <p style="font-size: 1.15rem; color: var(--text-muted); margin-top: -0.2rem;">
-        Dual-Layer Compound Epicyclic Gearbox for Arbitrary High-Reduction Ratios.
-      </p>
+    <header class="doc-topbar">
+      <div>
+        <h1>0-Drive</h1>
+        <p>Dual-Layer Compound Epicyclic Gearbox for Arbitrary High-Reduction Ratios.</p>
+      </div>
+      <a href="./playground.html" class="btn-ctrl doc-playground-btn">
+        <span>Playground</span>
+        <span>→</span>
+      </a>
     </header>
 
     <article class="hero-card" style="margin-bottom: 2rem;">
@@ -99,16 +103,16 @@
 
     <ul style="padding-left: 20px; color: var(--text-muted); line-height: 1.8;">
       <li>
-        <strong>Level 1 (Ground &amp; Input Orbit):</strong> Contains a stationary Sun gear <strong>S₁</strong> (pitch
+        <strong>Level 1 (Bottom Ground Sun I / S₁ &amp; Planet p1 / P₁):</strong> Contains a stationary Sun gear <strong>I (S₁)</strong> (pitch
         radius <em class="red">r₁</em>) rigidly anchored to the chassis (<em class="red">&omega;₁ = 0</em>). The Planet
-        gear <strong>P₁</strong> (radius <em class="blue">r₂</em>) meshes with S₁ and orbits around it driven by the
-        input carrier arm (<em class="red">&omega;<sub>in</sub></em>).
+        gear <strong>p1 (P₁)</strong> (radius <em class="blue">r₂</em>) meshes with <strong>I</strong> and orbits around it driven by the
+        sandwiched carrier arm (<em class="red">&omega;<sub>in</sub></em>).
       </li>
       <li>
-        <strong>Level 2 (Coupled Planet &amp; Output):</strong> Features a secondary Planet gear <strong>P₂</strong>
-        (radius <em class="blue">r₃</em>) rigidly coupled coaxially to P₁ on the same carrier shaft, sharing identical
-        angular velocity (<em class="blue">&theta;<sub>P2</sub> = &theta;<sub>P1</sub></em>). P₂ meshes with the
-        floating Output Sun gear <strong>S₂</strong> (radius <em class="blue">r₄</em>), which drives the output shaft
+        <strong>Level 2 (Top Coupled Planet p0 / P₂ &amp; Output Sun O / S₂):</strong> Features a secondary Planet gear <strong>p0 (P₂)</strong>
+        (radius <em class="blue">r₃</em>) rigidly coupled coaxially to <strong>p1</strong> through the sandwiched carrier spider, sharing identical
+        angular velocity (<em class="blue">&theta;<sub>p0</sub> = &theta;<sub>p1</sub></em>). <strong>p0</strong> meshes with the
+        floating Output Sun gear <strong>O (S₂)</strong> (radius <em class="blue">r₄</em>), which drives the output shaft
         (<em class="blue">&omega;<sub>out</sub></em>).
       </li>
     </ul>
@@ -118,7 +122,7 @@
       <h3 style="margin-top: 0; color: var(--accent-red);">Geometric &amp; Kinematic Transformation</h3>
 
       <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem;">
-        Coaxial Center Distance Constraint (Equal carrier arm radius for both levels)
+        Coaxial Center Distance Constraint (Equal carrier arm radius for both sandwiched levels)
       </p>
 
       <div class="equation">
@@ -128,12 +132,12 @@
 
       <div class="equation" style="border-top: 1px solid var(--border-subtle); padding-top: 18px; margin-top: 18px;">
         <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 0.75rem;">
-          Builder's Kinematic Transmission Formula
+          Builder's Kinematic Transmission Formula (Speed Ratio r = &omega;<sub>out</sub>/&omega;<sub>in</sub> &amp; Reduction R = 1/r)
         </p>
         <span class="blue">r</span> =
         <span class="fraction">
           <span><span class="blue">r₄</span> &minus; <span class="red">r₁</span> &middot; (<span class="blue">r₃</span> / <span class="blue">r₂</span>)</span>
-          <span><span class="red">r₁</span></span>
+          <span><span class="blue">r₄</span></span>
         </span>
         &emsp;|&emsp;
         <span class="red">R</span> =
@@ -142,6 +146,13 @@
           <span><span class="blue">r₂</span><span class="blue">r₄</span> &minus; <span class="red">r₁</span><span class="blue">r₃</span></span>
         </span>
       </div>
+
+      <p style="color: var(--text-muted); font-size: 0.88rem; margin-top: 14px; margin-bottom: 0;">
+        <strong>Directional Regimes:</strong>
+        Same direction when <span class="blue">r₂r₄</span> &gt; <span class="red">r₁</span><span class="blue">r₃</span>;
+        locked (<span class="blue">&omega;<sub>out</sub></span> = 0) when <span class="blue">r₂r₄</span> = <span class="red">r₁</span><span class="blue">r₃</span>;
+        <strong>opposite (reverse) output</strong> relative to input when <span class="red">r₁</span><span class="blue">r₃</span> &gt; <span class="blue">r₂r₄</span>.
+      </p>
     </div>
 
     <h2 style="font-size: 1.4rem; color: var(--text-main); margin-top: 2rem;">The Builder's Verdict: &ldquo;I Hate

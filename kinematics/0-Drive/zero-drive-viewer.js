@@ -187,10 +187,10 @@ export async function mountZeroDriveViewer(container, options = {}) {
     z3: Math.round(options.z3 ?? 60), // Top Planet p0
     z4: Math.round(options.z4 ?? 61), // Top Output Sun O
     module: Number(options.module ?? 1),
-    planets: Math.round(options.planets ?? 1),
+    planets: Math.round(options.planets ?? 3),
     idMm: Number(options.idMm ?? 9.6),
     odMm: 0,
-    inputRpm: Number(options.inputRpm ?? 20),
+    inputRpm: Number(options.inputRpm ?? 10),
     lockCoaxial: true
   };
 
@@ -721,10 +721,9 @@ export async function mountZeroDriveViewer(container, options = {}) {
     dirBtnEl = document.createElement('button');
     dirBtnEl.type = 'button';
     dirBtnEl.className = 'btn-ctrl';
-    dirBtnEl.title = 'Reverse input shaft direction';
-    dirBtnEl.ariaLabel = 'Reverse input shaft direction';
-    dirBtnEl.style.cssText = 'padding:4px 7px; font-size:0.68rem; border-radius:999px; line-height:1.1;';
-    dirBtnEl.textContent = state.inputRpm >= 0 ? 'Fwd ↻' : 'Rev ↺';
+    dirBtnEl.title = 'Toggle output direction relative to input by swapping gear train';
+    dirBtnEl.ariaLabel = 'Toggle input to output direction';
+    dirBtnEl.style.cssText = 'padding:4px 8px; font-size:0.68rem; border-radius:999px; line-height:1.1;';
 
     const numInputCss = [
       'width:64px', 'padding:3px 6px', 'border-radius:6px',
@@ -775,10 +774,13 @@ export async function mountZeroDriveViewer(container, options = {}) {
     rpmUnitSpan.style.cssText = 'font-size:0.66rem; color:var(--text-dim);';
     rpmUnitSpan.textContent = 'RPM';
 
+    let panelReverseBtnEl = null;
+
     function syncRpmUI() {
       const inValStr = String(Number(state.inputRpm.toFixed(3)));
       const outRpm = getOutputRpm();
       const outValStr = kin.isLocked ? '0' : String(Number(outRpm.toFixed(3)));
+      const isRevOut = !kin.isLocked && kin.outputFactor < 0;
 
       if (rpmInputEl && document.activeElement !== rpmInputEl) {
         rpmInputEl.value = inValStr;
@@ -790,7 +792,16 @@ export async function mountZeroDriveViewer(container, options = {}) {
         rpmSliderEl.value = String(Math.max(-120, Math.min(120, state.inputRpm)));
       }
       if (dirBtnEl) {
-        dirBtnEl.textContent = state.inputRpm >= 0 ? 'Fwd ↻' : 'Rev ↺';
+        dirBtnEl.textContent = kin.isLocked ? 'Lock' : 'Reverse';
+        dirBtnEl.style.borderColor = isRevOut ? 'var(--accent-red)' : '';
+        dirBtnEl.style.color = isRevOut ? 'var(--accent-red)' : '';
+        dirBtnEl.setAttribute('aria-pressed', String(isRevOut));
+      }
+      if (panelReverseBtnEl) {
+        panelReverseBtnEl.textContent = kin.isLocked ? 'Lock' : 'Reverse';
+        panelReverseBtnEl.style.borderColor = isRevOut ? 'var(--accent-red)' : '';
+        panelReverseBtnEl.style.color = isRevOut ? 'var(--accent-red)' : '';
+        panelReverseBtnEl.setAttribute('aria-pressed', String(isRevOut));
       }
       if (outRpmInputEl) {
         outRpmInputEl.disabled = kin.isLocked;
@@ -817,12 +828,36 @@ export async function mountZeroDriveViewer(container, options = {}) {
       updateHud(theta);
     }
 
-    dirBtnEl.addEventListener('click', () => {
-      state.inputRpm = -state.inputRpm;
-      syncRpmUI();
+    function toggleIoDirectionByGears() {
+      if (kin.isLocked) {
+        // Nudge coaxial Layer 2 pair out of exact lock to invert ratio cleanly
+        if (state.z3 + 1 <= 180 && state.z4 - 1 >= 10) {
+          state.z3 += 1;
+          state.z4 -= 1;
+        } else if (state.z4 + 1 <= 180 && state.z3 - 1 >= 10) {
+          state.z3 -= 1;
+          state.z4 += 1;
+        }
+      } else {
+        // Swap Level 1 (I <-> p1) and Level 2 (p0 <-> O): preserves r1+r2 = r3+r4 = C and negates Z2*Z4 - Z1*Z3
+        const oldZ1 = state.z1;
+        const oldZ2 = state.z2;
+        const oldZ3 = state.z3;
+        const oldZ4 = state.z4;
+        state.z1 = oldZ2;
+        state.z2 = oldZ1;
+        state.z3 = oldZ4;
+        state.z4 = oldZ3;
+      }
+      rebuildAssembly();
+      syncParamInputs();
+      updateParamInfo();
+      applyKinematics(theta);
       lastHudKey = '';
       updateHud(theta);
-    });
+    }
+
+    dirBtnEl.addEventListener('click', toggleIoDirectionByGears);
 
     for (const evt of ['input', 'change']) {
       rpmInputEl.addEventListener(evt, () => {
@@ -913,8 +948,8 @@ export async function mountZeroDriveViewer(container, options = {}) {
       <div style="grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:4px;">
         <strong style="color:var(--text-main); font-size:0.74rem;">Gear Params</strong>
         <div style="display:inline-flex; gap:4px;">
-          <button type="button" data-action="preset-reverse" class="btn-ctrl" title="Load tooth configuration that reverses Output O rotation" style="padding:2px 6px; font-size:0.64rem; border-radius:999px;">Rev Out</button>
-          <button type="button" data-action="reset-default" class="btn-ctrl" style="padding:2px 6px; font-size:0.64rem; border-radius:999px;">Reset</button>
+          <button type="button" data-action="toggle-reverse" class="btn-ctrl" title="Reverse output direction by swapping gears" style="padding:2px 7px; font-size:0.64rem; border-radius:999px;">Reverse</button>
+          <button type="button" data-action="reset-default" class="btn-ctrl" style="padding:2px 7px; font-size:0.64rem; border-radius:999px;">Reset</button>
         </div>
       </div>
       <label style="display:block;">Input RPM
@@ -967,6 +1002,8 @@ export async function mountZeroDriveViewer(container, options = {}) {
     ratioPanelEl = paramsPanel.querySelector('[data-ratio-val]');
     panelInRpmEl = paramsPanel.querySelector('[data-param="panelInRpm"]');
     panelOutRpmEl = paramsPanel.querySelector('[data-param="panelOutRpm"]');
+    panelReverseBtnEl = paramsPanel.querySelector('[data-action="toggle-reverse"]');
+    panelReverseBtnEl.addEventListener('click', toggleIoDirectionByGears);
 
     for (const evt of ['input', 'change']) {
       panelInRpmEl.addEventListener(evt, () => {
@@ -1003,16 +1040,23 @@ export async function mountZeroDriveViewer(container, options = {}) {
     }
     updateParamInfo();
 
-    function syncParamInputs() {
-      paramsPanel.querySelector('[data-param="module"]').value = Number(state.module.toFixed(3));
-      paramsPanel.querySelector('[data-param="planets"]').value = state.planets;
-      paramsPanel.querySelector('[data-param="idMm"]').value = Number(state.idMm.toFixed(1));
-      paramsPanel.querySelector('[data-param="odMm"]').value = Number(state.odMm.toFixed(1));
-      paramsPanel.querySelector('[data-param="z1"]').value = state.z1;
-      paramsPanel.querySelector('[data-param="z2"]').value = state.z2;
-      paramsPanel.querySelector('[data-param="z3"]').value = state.z3;
-      paramsPanel.querySelector('[data-param="z4"]').value = state.z4;
-      paramsPanel.querySelector('[data-param="lockCoaxial"]').checked = state.lockCoaxial;
+    function syncParamInputs(skipEl = null) {
+      const bindings = [
+        ['module', Number(state.module.toFixed(3))],
+        ['planets', state.planets],
+        ['idMm', Number(state.idMm.toFixed(1))],
+        ['odMm', Number(state.odMm.toFixed(1))],
+        ['z1', state.z1],
+        ['z2', state.z2],
+        ['z3', state.z3],
+        ['z4', state.z4]
+      ];
+      for (const [param, val] of bindings) {
+        const el = paramsPanel.querySelector(`[data-param="${param}"]`);
+        if (el && el !== skipEl) el.value = val;
+      }
+      const lockEl = paramsPanel.querySelector('[data-param="lockCoaxial"]');
+      if (lockEl) lockEl.checked = state.lockCoaxial;
     }
 
     paramsToggleBtn.addEventListener('click', () => {
@@ -1021,11 +1065,9 @@ export async function mountZeroDriveViewer(container, options = {}) {
       paramsPanel.style.display = nextHidden ? 'none' : 'grid';
     });
 
-    paramsPanel.addEventListener('change', (e) => {
-      const input = e.target.closest('input[data-param]');
-      if (!input) return;
+    function applyParamInput(input, isLiveInput) {
       const key = input.getAttribute('data-param');
-      if (key === 'panelInRpm' || key === 'panelOutRpm') return;
+      if (!key || key === 'panelInRpm' || key === 'panelOutRpm') return;
 
       if (key === 'lockCoaxial') {
         state.lockCoaxial = input.checked;
@@ -1037,6 +1079,14 @@ export async function mountZeroDriveViewer(container, options = {}) {
       } else {
         const val = parseFloat(input.value);
         if (Number.isNaN(val)) return;
+
+        if (isLiveInput) {
+          if (key === 'planets' && (val < 1 || val > 8)) return;
+          if ((key === 'z1' || key === 'z2' || key === 'z3' || key === 'z4') && (val < 10 || val > 180)) return;
+          if (key === 'module' && (val < 0.25 || val > 8)) return;
+          if (key === 'odMm' && (val < 30 || val > 600)) return;
+          if (key === 'idMm' && (val < 2 || val > 300)) return;
+        }
 
         if (key === 'odMm') {
           const z1 = state.z1;
@@ -1085,30 +1135,29 @@ export async function mountZeroDriveViewer(container, options = {}) {
       }
 
       rebuildAssembly();
-      syncParamInputs();
+      syncParamInputs(isLiveInput ? input : null);
       updateParamInfo();
       applyKinematics(theta);
+      lastHudKey = '';
       updateHud(theta);
+    }
+
+    paramsPanel.addEventListener('input', (e) => {
+      const input = e.target.closest('input[data-param]');
+      if (!input || input.type === 'checkbox') return;
+      applyParamInput(input, true);
     });
 
-    paramsPanel.querySelector('[data-action="preset-reverse"]').addEventListener('click', () => {
-      // p0(62)*I(60) = 3720 > p1(61)*O(59) = 3599 -> reverses Output O (-3599/121 = -29.7438 : 1)
-      state.module = 1;
-      state.z1 = 60;
-      state.z2 = 61;
-      state.z3 = 62;
-      state.z4 = 59;
-      state.lockCoaxial = true;
-      rebuildAssembly();
-      syncParamInputs();
-      updateParamInfo();
-      applyKinematics(theta);
-      updateHud(theta);
+    paramsPanel.addEventListener('change', (e) => {
+      const input = e.target.closest('input[data-param]');
+      if (!input) return;
+      applyParamInput(input, false);
     });
 
     paramsPanel.querySelector('[data-action="reset-default"]').addEventListener('click', () => {
       state.module = 1;
-      state.planets = 1;
+      state.planets = 3;
+      state.inputRpm = 10;
       state.z1 = 60;
       state.z2 = 61;
       state.z3 = 60;

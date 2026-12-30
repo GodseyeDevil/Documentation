@@ -1,71 +1,62 @@
-"""Fusion 360 Script: Great Circles on a Sphere with Equal-Arc Intersections.
+"""Fusion 360 Script: Great Circles on a Sphere (Integer-Multiple Arcs & Polyhedral Grids).
 
-Generates n great circles sharing the same sphere center and radius such that
-every arc segment between adjacent intersection (meeting) points has equal
-arc length.
-
-Mathematical constraint summary:
-1. Equal-Arc Polyhedral Networks (non-coaxial, uniform across the sphere):
-   Only n in {2, 3, 4, 6} are mathematically possible on a sphere:
-   - n = 2 : Orthogonal Dihedron   (2 meeting points,   4 arcs of 180 deg)
-   - n = 3 : Octahedral Grid       (6 meeting points,  12 arcs of  90 deg)
-   - n = 4 : Cuboctahedral Grid    (12 meeting points, 24 arcs of  60 deg)
-   - n = 6 : Icosidodecahedral     (30 meeting points, 60 arcs of  36 deg)
-   (n = 5 and n >= 7 cannot form a uniform non-coaxial equal-arc network.)
-
-2. Coaxial Meridian Pencil (all circles share one polar diameter):
-   Possible for any integer n >= 2:
-   - Circles are spaced equally by 180/n degrees in azimuth.
-   - All circles meet at the 2 poles, giving 2n arcs of 180 deg each.
+Generates great circles sharing the same sphere center and radius, allowing:
+- Selecting the number of great circles (n) directly from a dropdown where classic
+  polyhedral shapes (Orthogonal Dihedron, Octahedral Grid, Cuboctahedral Grid,
+  Icosidodecahedron) are explicitly named.
+- Controlling max_splits (max number of integers splitting an arc) and max_int
+  (max integer size for an arc, default 7) with strictly unequal integer splits
+  and non-coaxial 3-circle integer triangles listed in ascending order of n.
 """
 
+import itertools
 import math
 import traceback
+from functools import reduce
 import adsk.core
 import adsk.fusion
 
 CMD_ID = 'GreatCirclesSphereCmd'
 CMD_NAME = 'Great Circles on Sphere'
 CMD_DESC = (
-    'Generate n great circles on a sphere with equal arc distances '
-    'between adjacent meeting points.'
+    'Generate great circles by circle count (including named polyhedral grids like '
+    'Icosidodecahedron) or unequal positive-integer-multiple arcs.'
 )
 
-MODE_POLYHEDRAL = 'polyhedral'
-MODE_COAXIAL = 'coaxial'
+KIND_POLYHEDRAL = 'polyhedral'
+KIND_TRIANGLE = 'triangle'
+KIND_COAXIAL = 'coaxial'
+
+FILTER_ALL = 'all'
+FILTER_UNEQUAL = 'unequal_only'
+FILTER_POLYHEDRAL = 'polyhedral_only'
 
 POLYHEDRAL_SPECS = {
-    2: {
-        'label': '2 Circles - Orthogonal Dihedron (180 deg arcs)',
-        'name': 'Orthogonal Dihedron',
-        'arc_deg': 180.0,
-    },
-    3: {
-        'label': '3 Circles - Octahedral Grid (90 deg arcs)',
-        'name': 'Octahedral Grid',
-        'arc_deg': 90.0,
-    },
-    4: {
-        'label': '4 Circles - Cuboctahedral Grid (60 deg arcs)',
-        'name': 'Cuboctahedral Grid',
-        'arc_deg': 60.0,
-    },
-    6: {
-        'label': '6 Circles - Icosidodecahedral Grid (36 deg arcs)',
-        'name': 'Icosidodecahedral Grid',
-        'arc_deg': 36.0,
-    },
+    2: {'name': 'Orthogonal Dihedron', 'arc_deg': 180.0},
+    3: {'name': 'Octahedral Grid', 'arc_deg': 90.0},
+    4: {'name': 'Cuboctahedral Grid', 'arc_deg': 60.0},
+    6: {'name': 'Icosidodecahedron', 'arc_deg': 36.0},
 }
 
+MAX_UI_CONFIGS = 300
+DEFAULT_MAX_INT = 7
+DEFAULT_MAX_SPLITS = 7
+
 _handlers = []
+_cached_circle_options = []
+_cached_configs = []
 
 
 # ---------------------------------------------------------------------------
-# Spherical Geometry Helpers (pure math)
+# Pure-Math Enumeration & Spherical Geometry Helpers
 # ---------------------------------------------------------------------------
+
+def _multi_gcd(nums):
+    return reduce(math.gcd, nums)
+
 
 def _normalize(v):
-    """Return unit vector (x, y, z) and ensure z >= 0 canonical hemisphere."""
+    """Return unit vector (x, y, z) and ensure canonical hemisphere sign."""
     x, y, z = v
     length = math.sqrt(x * x + y * y + z * z)
     if length < 1e-12:
@@ -99,52 +90,281 @@ def _orthonormal_basis(normal):
     return u, v
 
 
-def get_great_circle_normals(mode, count):
-    """Return list of canonical unit normal vectors for the chosen mode and n."""
-    if mode == MODE_COAXIAL:
-        if count < 2:
-            raise ValueError('Coaxial mode requires at least 2 great circles.')
+def validate_triangle_multipliers(k1, k2, k3, divisions_m, max_int=None):
+    """Validate that (k1, k2, k3, M-k1, M-k2, M-k3) are 6 distinct Z+ triangle arcs."""
+    for name, val in (('M', divisions_m), ('k1', k1), ('k2', k2), ('k3', k3)):
+        if not isinstance(val, int) or val < 1:
+            raise ValueError(f'{name} must be a positive integer.')
+
+    if divisions_m < 7:
+        raise ValueError('M must be at least 7 to produce 6 distinct positive integer arcs.')
+
+    if k1 >= divisions_m or k2 >= divisions_m or k3 >= divisions_m:
+        raise ValueError(f'All multipliers must be < M ({divisions_m}).')
+
+    all_mults = [k1, k2, k3, divisions_m - k1, divisions_m - k2, divisions_m - k3]
+    if len(set(all_mults)) != 6:
+        raise ValueError('Arc multipliers and complements must never be equal.')
+
+    if max_int is not None and max(all_mults) > max_int:
+        raise ValueError(f'Max arc integer {max(all_mults)} exceeds limit {max_int}.')
+
+    if k1 + k2 <= k3 or k2 + k3 <= k1 or k1 + k3 <= k2:
+        raise ValueError('Multipliers violate the spherical triangle inequality.')
+
+    if k1 + k2 + k3 >= 2 * divisions_m:
+        raise ValueError('Perimeter must be < 2*M.')
+
+    unit_rad = math.pi / divisions_m
+    ca = math.cos(k1 * unit_rad)
+    cb = math.cos(k2 * unit_rad)
+    cc = math.cos(k3 * unit_rad)
+    gram = 1.0 + 2.0 * ca * cb * cc - ca * ca - cb * cb - cc * cc
+    if gram <= 1e-9:
+        raise ValueError('Degenerate spherical triangle.')
+
+    return sorted(all_mults)
+
+
+def get_available_circle_counts(
+    max_splits=DEFAULT_MAX_SPLITS,
+    max_int=DEFAULT_MAX_INT,
+    filter_mode=FILTER_ALL,
+):
+    """Return ordered list of selectable n-circle choices with named polyhedral hints."""
+    max_splits = max(2, int(max_splits))
+    max_int = max(2, int(max_int))
+    max_unequal_n = min(max_splits, max_int)
+
+    n_set = set()
+    if filter_mode in (FILTER_ALL, FILTER_UNEQUAL):
+        for n in range(2, max_unequal_n + 1):
+            n_set.add(n)
+    if filter_mode in (FILTER_ALL, FILTER_POLYHEDRAL):
+        for n in POLYHEDRAL_SPECS:
+            if n <= max(max_splits, 6) or filter_mode == FILTER_POLYHEDRAL:
+                n_set.add(n)
+
+    ordered_n = sorted(n_set)
+    options = []
+    if len(ordered_n) > 1:
+        options.append({
+            'n': None,
+            'label': f'All Great Circles (Ascending {ordered_n[0]}..{ordered_n[-1]})',
+        })
+
+    for n in ordered_n:
+        if n in POLYHEDRAL_SPECS:
+            spec = POLYHEDRAL_SPECS[n]
+            if filter_mode == FILTER_POLYHEDRAL:
+                lbl = f"{n} Circles - {spec['name']} ({spec['arc_deg']:.0f} deg equal arcs)"
+            elif n <= max_unequal_n:
+                lbl = f"{n} Circles - {spec['name']} ({spec['arc_deg']:.0f} deg) / {n}-Split Unequal"
+            else:
+                lbl = f"{n} Circles - {spec['name']} ({spec['arc_deg']:.0f} deg)"
+        else:
+            lbl = f'{n} Circles - {n}-Split Unequal Positive-Integer Arcs'
+        options.append({'n': n, 'label': lbl})
+
+    return options
+
+
+def enumerate_configurations(
+    max_splits=DEFAULT_MAX_SPLITS,
+    max_int=DEFAULT_MAX_INT,
+    filter_mode=FILTER_ALL,
+    primitive_only=True,
+    target_n=None,
+    limit=MAX_UI_CONFIGS,
+):
+    """Enumerate valid configurations sorted in ascending order of great circles (n)."""
+    max_splits = max(2, int(max_splits))
+    max_int = max(2, int(max_int))
+    max_unequal_n = min(max_splits, max_int)
+
+    candidate_ns = sorted(
+        {opt['n'] for opt in get_available_circle_counts(max_splits, max_int, filter_mode) if opt['n'] is not None}
+    )
+    if target_n is not None:
+        candidate_ns = [n for n in candidate_ns if n == target_n]
+
+    # Pre-enumerate non-coaxial 3-circle integer triangles when n=3 is included
+    triangle_items = []
+    if (
+        3 in candidate_ns
+        and filter_mode in (FILTER_ALL, FILTER_UNEQUAL)
+        and max_splits >= 2
+        and max_int >= 7
+    ):
+        seen_tris = set()
+        for div_m in range(7, 2 * max_int + 1):
+            pairs = []
+            for k in range(1, min(max_int, div_m // 2) + 1):
+                comp = div_m - k
+                if comp != k and 1 <= comp <= max_int:
+                    pairs.append((k, comp))
+            if len(pairs) < 3:
+                continue
+            for p_comb in itertools.combinations(pairs, 3):
+                flat = [x for pr in p_comb for x in pr]
+                if len(set(flat)) != 6:
+                    continue
+                if primitive_only and _multi_gcd(flat + [div_m]) != 1:
+                    continue
+                for a in p_comb[0]:
+                    for b in p_comb[1]:
+                        for c in p_comb[2]:
+                            sides = tuple(sorted((a, b, c)))
+                            key = (div_m, sides)
+                            if key in seen_tris:
+                                continue
+                            try:
+                                all_mults = validate_triangle_multipliers(
+                                    sides[0], sides[1], sides[2], div_m, max_int=max_int
+                                )
+                            except ValueError:
+                                continue
+                            seen_tris.add(key)
+                            unit_deg = 180.0 / div_m
+                            triangle_items.append({
+                                'kind': KIND_TRIANGLE,
+                                'name': f'Unequal Triangle ({sides[0]}, {sides[1]}, {sides[2]})',
+                                'n_circles': 3,
+                                'divisions_m': div_m,
+                                'sides': sides,
+                                'multipliers': tuple(all_mults),
+                                'unit_deg': unit_deg,
+                                'label': (
+                                    f'n=3 [Triangle] {sides[0]}+{sides[1]}+{sides[2]} '
+                                    f'| arcs {all_mults} x {unit_deg:.1f}deg (M={div_m})'
+                                ),
+                            })
+        triangle_items.sort(key=lambda it: (it['divisions_m'], it['sides']))
+
+    all_items = []
+    counts_by_n = {}
+
+    for n in candidate_ns:
+        n_items = []
+
+        if n in POLYHEDRAL_SPECS and filter_mode in (FILTER_ALL, FILTER_POLYHEDRAL):
+            spec = POLYHEDRAL_SPECS[n]
+            arc_deg = spec['arc_deg']
+            n_items.append({
+                'kind': KIND_POLYHEDRAL,
+                'name': spec['name'],
+                'n_circles': n,
+                'divisions_m': int(round(180.0 / arc_deg)),
+                'sides': None,
+                'multipliers': (1,),
+                'unit_deg': arc_deg,
+                'label': f"n={n} [{spec['name']}] Equal {arc_deg:.0f} deg Polyhedral Grid",
+            })
+
+        if n == 3 and triangle_items:
+            n_items.extend(triangle_items)
+
+        if filter_mode in (FILTER_ALL, FILTER_UNEQUAL) and 2 <= n <= max_unequal_n:
+            for mults in itertools.combinations(range(1, max_int + 1), n):
+                if primitive_only and _multi_gcd(mults) != 1:
+                    continue
+                div_m = sum(mults)
+                unit_deg = 180.0 / div_m
+                mults_str = ','.join(str(x) for x in mults)
+                n_items.append({
+                    'kind': KIND_COAXIAL,
+                    'name': f'{n}-Split Coaxial Pencil ({mults_str})',
+                    'n_circles': n,
+                    'divisions_m': div_m,
+                    'sides': None,
+                    'multipliers': mults,
+                    'unit_deg': unit_deg,
+                    'label': (
+                        f'n={n} [Split {n}] ({mults_str}) '
+                        f'x {unit_deg:.2f}deg (sum M={div_m})'
+                    ),
+                })
+
+        if n_items:
+            counts_by_n[n] = len(n_items)
+            all_items.extend(n_items)
+
+    total_found = len(all_items)
+    was_truncated = total_found > limit
+    return all_items[:limit], counts_by_n, total_found, was_truncated
+
+
+def get_great_circle_normals_from_config(cfg):
+    """Return canonical unit normal vectors for an enumerated configuration dict."""
+    if cfg['kind'] == KIND_POLYHEDRAL:
+        count = cfg['n_circles']
+        if count == 2:
+            raw = [(1.0, 0.0, 0.0), (0.0, 1.0, 0.0)]
+        elif count == 3:
+            raw = [(1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)]
+        elif count == 4:
+            raw = [
+                (1.0, 1.0, 1.0),
+                (1.0, 1.0, -1.0),
+                (1.0, -1.0, 1.0),
+                (-1.0, 1.0, 1.0),
+            ]
+        elif count == 6:
+            phi = (1.0 + math.sqrt(5.0)) / 2.0
+            raw = [
+                (0.0, 1.0, phi),
+                (0.0, -1.0, phi),
+                (1.0, phi, 0.0),
+                (-1.0, phi, 0.0),
+                (phi, 0.0, 1.0),
+                (phi, 0.0, -1.0),
+            ]
+        else:
+            raise ValueError(f'Unsupported polyhedral circle count: {count}')
+        return [_normalize(n) for n in raw]
+
+    if cfg['kind'] == KIND_COAXIAL:
+        mults = cfg['multipliers']
+        div_m = cfg['divisions_m']
+        unit_ang = math.pi / div_m
         normals = []
-        for k in range(count):
-            angle = k * math.pi / count
-            normals.append(_normalize((math.cos(angle), math.sin(angle), 0.0)))
+        cum_angle = 0.0
+        for step_mult in mults:
+            normals.append(_normalize((math.cos(cum_angle), math.sin(cum_angle), 0.0)))
+            cum_angle += step_mult * unit_ang
         return normals
 
-    if count == 2:
-        raw = [(1.0, 0.0, 0.0), (0.0, 1.0, 0.0)]
-    elif count == 3:
-        raw = [(1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)]
-    elif count == 4:
-        raw = [
-            (1.0, 1.0, 1.0),
-            (1.0, 1.0, -1.0),
-            (1.0, -1.0, 1.0),
-            (-1.0, 1.0, 1.0),
+    if cfg['kind'] == KIND_TRIANGLE:
+        k1, k2, k3 = cfg['sides']
+        div_m = cfg['divisions_m']
+        validate_triangle_multipliers(k1, k2, k3, div_m)
+        unit_rad = math.pi / div_m
+        a = k1 * unit_rad
+        b = k2 * unit_rad
+        c = k3 * unit_rad
+
+        v1 = (1.0, 0.0, 0.0)
+        sc = math.sin(c)
+        cc = math.cos(c)
+        v2 = (cc, sc, 0.0)
+
+        v3x = math.cos(b)
+        v3y = (math.cos(a) - cc * v3x) / sc
+        v3z_sq = max(0.0, 1.0 - v3x * v3x - v3y * v3y)
+        v3 = (v3x, v3y, math.sqrt(v3z_sq))
+
+        raw_normals = [
+            _cross(v2, v3),
+            _cross(v3, v1),
+            _cross(v1, v2),
         ]
-    elif count == 6:
-        phi = (1.0 + math.sqrt(5.0)) / 2.0
-        raw = [
-            (0.0, 1.0, phi),
-            (0.0, -1.0, phi),
-            (1.0, phi, 0.0),
-            (-1.0, phi, 0.0),
-            (phi, 0.0, 1.0),
-            (phi, 0.0, -1.0),
-        ]
-    else:
-        raise ValueError(
-            f'Polyhedral equal-arc mode only supports n in {{2, 3, 4, 6}}; got {count}.'
-        )
-    return [_normalize(n) for n in raw]
+        return [_normalize(n) for n in raw_normals]
+
+    raise ValueError(f"Unsupported configuration kind: {cfg['kind']}")
 
 
 def compute_intersections_and_arcs(normals):
-    """Compute unique unit meeting points and ordered arc angles per circle.
-
-    Returns:
-        unique_points: list of unit vectors (x, y, z) on the unit sphere.
-        per_circle: list of dicts with keys 'normal', 'u', 'v', 'angles'.
-    """
+    """Compute unique unit meeting points and ordered arc angles per circle."""
     unique_points = []
     tol = 1e-6
 
@@ -186,29 +406,22 @@ def compute_intersections_and_arcs(normals):
     return unique_points, per_circle
 
 
-def summarize_geometry(mode, count, radius_cm):
-    """Return exact counts and arc metrics for UI display."""
-    normals = get_great_circle_normals(mode, count)
+def summarize_config(cfg, radius_cm):
+    """Return geometry counts, integer multipliers, and arc metrics for UI display."""
+    normals = get_great_circle_normals_from_config(cfg)
     unique_pts, per_circle = compute_intersections_and_arcs(normals)
-    meeting_count = len(unique_pts)
-    arc_count = sum(len(c['angles']) for c in per_circle)
-    segs_per_circle = len(per_circle[0]['angles']) if per_circle else 0
-    arc_rad = (2.0 * math.pi / segs_per_circle) if segs_per_circle > 0 else 0.0
-    arc_deg = math.degrees(arc_rad)
-    arc_len_cm = radius_cm * arc_rad
-    name = (
-        'Coaxial Meridian Pencil'
-        if mode == MODE_COAXIAL
-        else POLYHEDRAL_SPECS[count]['name']
-    )
+    unit_rad = math.pi / cfg['divisions_m']
+    arc_lens = [radius_cm * m * unit_rad for m in cfg['multipliers']]
     return {
-        'name': name,
-        'n_circles': count,
-        'meeting_points': meeting_count,
-        'arc_segments': arc_count,
-        'segs_per_circle': segs_per_circle,
-        'arc_deg': arc_deg,
-        'arc_len_cm': arc_len_cm,
+        'kind': cfg['kind'],
+        'name': cfg['name'],
+        'n_circles': cfg['n_circles'],
+        'divisions_m': cfg['divisions_m'],
+        'multipliers': cfg['multipliers'],
+        'unit_deg': cfg['unit_deg'],
+        'meeting_points': len(unique_pts),
+        'arc_segments': sum(len(c['angles']) for c in per_circle),
+        'arc_lens_cm': arc_lens,
     }
 
 
@@ -241,7 +454,6 @@ def _plane_normal(plane_geom):
 
 def _get_or_create_axis_line(ref_sketch, axis_cache, center, radius, dx, dy):
     """Return an existing or new horizontal construction line through center."""
-    # Canonicalize direction so (dx, dy) and (-dx, -dy) share one key.
     if dy < -1e-9 or (abs(dy) <= 1e-9 and dx < 0.0):
         dx, dy = -dx, -dy
 
@@ -277,7 +489,6 @@ def _create_circle_plane(comp, horiz_plane, ref_sketch, axis_cache, center, radi
         cplane.isLightBulbOn = False
         return cplane
 
-    # Intersection of the circle's plane with z = center.z
     dx = -ny / horiz_len
     dy = nx / horiz_len
     axis_line = _get_or_create_axis_line(ref_sketch, axis_cache, center, radius, dx, dy)
@@ -291,7 +502,6 @@ def _create_circle_plane(comp, horiz_plane, ref_sketch, axis_cache, center, radi
     )
     cplane = planes.add(plane_in)
 
-    # Verify the plane normal matches +/- target normal (handles Fusion rotation sign).
     actual = _plane_normal(cplane.geometry)
     if abs(actual.x * nx + actual.y * ny + actual.z * nz) < 0.999:
         cplane.deleteMe()
@@ -346,8 +556,7 @@ def _pt_on_circle(center, radius, u, v, theta):
 
 def build_great_circles(
     design,
-    mode,
-    count,
+    cfg,
     center,
     radius,
     split_arcs,
@@ -356,14 +565,14 @@ def build_great_circles(
     create_pipes,
     pipe_diameter,
 ):
-    """Build the full great-circle assembly inside a new subcomponent."""
+    """Build the selected great-circle configuration inside a new subcomponent."""
     root = design.rootComponent
     occ = root.occurrences.addNewComponent(adsk.core.Matrix3D.create())
     comp = occ.component
-    tag = 'Coaxial' if mode == MODE_COAXIAL else POLYHEDRAL_SPECS[count]['name'].replace(' ', '')
-    comp.name = f'GreatCircles_{count}_{tag}'
+    tag = cfg['name'].replace(' ', '') if cfg['kind'] == KIND_POLYHEDRAL else '_'.join(str(m) for m in cfg['multipliers'])
+    comp.name = f"GreatCircles_n{cfg['n_circles']}_{tag}"
 
-    normals = get_great_circle_normals(mode, count)
+    normals = get_great_circle_normals_from_config(cfg)
     unique_unit_pts, per_circle = compute_intersections_and_arcs(normals)
 
     horiz_plane = _create_horizontal_plane(comp, center.z)
@@ -373,7 +582,6 @@ def build_great_circles(
     if create_sphere:
         _create_reference_sphere(comp, horiz_plane, center, radius)
 
-    # Track one associative SketchPoint per unique meeting point for ConstructionPoints.
     meeting_sketch_points = []
     seen_unit_pts = []
 
@@ -405,7 +613,6 @@ def build_great_circles(
         sk.name = f'GreatCircle_{idx + 1}'
         sk.isComputeDeferred = True
 
-        # Add sketch points at every meeting point on this great circle.
         sk_pts_on_circle = []
         for theta in angles:
             cos_t = math.cos(theta)
@@ -473,71 +680,171 @@ def build_great_circles(
 
 
 # ---------------------------------------------------------------------------
-# UI Command & Event Handlers
+# UI Enumeration Sync & Event Handlers
 # ---------------------------------------------------------------------------
 
-def _get_selected_mode_and_count(inputs):
-    mode_dd = adsk.core.DropDownCommandInput.cast(inputs.itemById('modeDropdown'))
-    is_coaxial = mode_dd.selectedItem.index == 1
-    if is_coaxial:
-        spinner = adsk.core.IntegerSpinnerCommandInput.cast(
-            inputs.itemById('coaxialCountSpinner')
-        )
-        return MODE_COAXIAL, spinner.value
+def _get_enumeration_inputs(inputs):
+    filter_dd = adsk.core.DropDownCommandInput.cast(inputs.itemById('filterDropdown'))
+    filter_modes = [FILTER_ALL, FILTER_UNEQUAL, FILTER_POLYHEDRAL]
+    filter_mode = filter_modes[filter_dd.selectedItem.index] if filter_dd else FILTER_ALL
 
-    poly_dd = adsk.core.DropDownCommandInput.cast(
-        inputs.itemById('polyhedralCountDropdown')
+    max_splits = adsk.core.IntegerSpinnerCommandInput.cast(
+        inputs.itemById('maxSplitsSpinner')
+    ).value
+    max_int = adsk.core.IntegerSpinnerCommandInput.cast(
+        inputs.itemById('maxIntSpinner')
+    ).value
+    primitive_only = adsk.core.BoolValueCommandInput.cast(
+        inputs.itemById('primitiveOnlyCheck')
+    ).value
+    return max_splits, max_int, filter_mode, primitive_only
+
+
+def _refresh_circle_count_dropdown(inputs):
+    """Populate the Number of Great Circles dropdown (with named polyhedral shapes)."""
+    global _cached_circle_options
+    max_splits, max_int, filter_mode, _ = _get_enumeration_inputs(inputs)
+    circle_dd = adsk.core.DropDownCommandInput.cast(inputs.itemById('circleCountDropdown'))
+    if not circle_dd:
+        return
+
+    prev_n = None
+    if _cached_circle_options and circle_dd.selectedItem:
+        prev_idx = circle_dd.selectedItem.index
+        if 0 <= prev_idx < len(_cached_circle_options):
+            prev_n = _cached_circle_options[prev_idx]['n']
+
+    options = get_available_circle_counts(max_splits=max_splits, max_int=max_int, filter_mode=filter_mode)
+    _cached_circle_options = options
+
+    circle_dd.listItems.clear()
+    if not options:
+        circle_dd.listItems.add('No circle counts available', True)
+        return
+
+    selected_idx = 0
+    for i, opt in enumerate(options):
+        if opt['n'] == prev_n:
+            selected_idx = i
+            break
+
+    for i, opt in enumerate(options):
+        circle_dd.listItems.add(opt['label'], i == selected_idx)
+
+
+def _refresh_configurations_ui(inputs):
+    """Re-enumerate valid configurations and populate dropdown + ascending list box."""
+    global _cached_configs
+    max_splits, max_int, filter_mode, primitive_only = _get_enumeration_inputs(inputs)
+
+    target_n = None
+    circle_dd = adsk.core.DropDownCommandInput.cast(inputs.itemById('circleCountDropdown'))
+    if _cached_circle_options and circle_dd and circle_dd.selectedItem:
+        c_idx = circle_dd.selectedItem.index
+        if 0 <= c_idx < len(_cached_circle_options):
+            target_n = _cached_circle_options[c_idx]['n']
+
+    configs, counts_by_n, total_found, truncated = enumerate_configurations(
+        max_splits=max_splits,
+        max_int=max_int,
+        filter_mode=filter_mode,
+        primitive_only=primitive_only,
+        target_n=target_n,
+        limit=MAX_UI_CONFIGS,
     )
-    valid_counts = [2, 3, 4, 6]
-    idx = poly_dd.selectedItem.index
-    return MODE_POLYHEDRAL, valid_counts[idx]
+    _cached_configs = configs
+
+    cfg_dd = adsk.core.DropDownCommandInput.cast(inputs.itemById('configDropdown'))
+    list_box = adsk.core.TextBoxCommandInput.cast(inputs.itemById('configListBox'))
+    if not cfg_dd or not list_box:
+        return
+
+    prev_idx = cfg_dd.selectedItem.index if cfg_dd.selectedItem else 0
+    cfg_dd.listItems.clear()
+
+    if not configs:
+        cfg_dd.listItems.add('No valid configurations for current bounds', True)
+        list_box.text = (
+            f'0 configurations found for max_splits={max_splits}, max_int={max_int}.\n'
+            'Adjust Max Integer Size or Filter Mode.'
+        )
+        return
+
+    target_idx = min(max(prev_idx, 0), len(configs) - 1)
+    lines = []
+    counts_summary = ', '.join(f'n={n}:{cnt}' for n, cnt in sorted(counts_by_n.items()))
+    header = (
+        f'Possible Configurations (Ascending Great Circles | {counts_summary} | '
+        f'Total: {total_found}' + (f', showing first {MAX_UI_CONFIGS}' if truncated else '') + '):'
+    )
+    lines.append(header)
+
+    for i, cfg in enumerate(configs):
+        cfg_dd.listItems.add(cfg['label'], i == target_idx)
+        lines.append(f"{i + 1}. {cfg['label']}")
+
+    list_box.text = '\n'.join(lines)
 
 
 def _update_info_box(inputs, design):
     info_box = adsk.core.TextBoxCommandInput.cast(inputs.itemById('infoBox'))
     radius_in = adsk.core.ValueCommandInput.cast(inputs.itemById('radiusInput'))
-    if not info_box or not radius_in:
+    cfg_dd = adsk.core.DropDownCommandInput.cast(inputs.itemById('configDropdown'))
+    if not info_box or not radius_in or not cfg_dd:
         return
 
     try:
-        mode, count = _get_selected_mode_and_count(inputs)
+        if not _cached_configs:
+            info_box.text = 'No valid configuration selected.'
+            return
+
+        idx = cfg_dd.selectedItem.index if cfg_dd.selectedItem else 0
+        idx = min(max(idx, 0), len(_cached_configs) - 1)
+        cfg = _cached_configs[idx]
         radius_cm = radius_in.value
         if radius_cm <= 0:
             info_box.text = 'Radius must be greater than 0.'
             return
 
-        summary = summarize_geometry(mode, count, radius_cm)
+        summary = summarize_config(cfg, radius_cm)
         units_mgr = design.unitsManager
-        arc_len_str = units_mgr.formatInternalValue(
-            summary['arc_len_cm'], units_mgr.defaultLengthUnits, True
+        mults_str = ', '.join(str(m) for m in summary['multipliers'])
+        degs_str = ', '.join(
+            f"{m * summary['unit_deg']:.2f} deg" for m in summary['multipliers']
+        )
+        lens_str = ', '.join(
+            units_mgr.formatInternalValue(l_cm, units_mgr.defaultLengthUnits, True)
+            for l_cm in summary['arc_lens_cm']
         )
 
-        if mode == MODE_POLYHEDRAL:
-            constraint_note = (
-                'Note: On a sphere, only n in {2, 3, 4, 6} form non-coaxial '
-                'networks where every adjacent intersection arc has equal length.'
-            )
+        if summary['kind'] == KIND_POLYHEDRAL:
+            kind_desc = f"{summary['name']} (Equal Polyhedral Grid)"
+        elif summary['kind'] == KIND_TRIANGLE:
+            kind_desc = f"{summary['name']} (Non-Coaxial Unequal Arcs)"
         else:
-            constraint_note = (
-                'Note: Coaxial meridians meet only at 2 antipodal poles, '
-                'so any n >= 2 gives equal 180 deg arcs.'
-            )
+            kind_desc = f"{summary['name']} (Unequal Coaxial Sectors)"
 
         info_box.text = (
-            f"Arrangement: {summary['name']}\n"
+            f"Shape / Config: {kind_desc}\n"
             f"Great Circles (n): {summary['n_circles']}  |  "
             f"Meeting Points: {summary['meeting_points']}  |  "
-            f"Equal Arcs: {summary['arc_segments']}\n"
-            f"Equal Arc Angle: {summary['arc_deg']:.4f} deg  |  "
-            f"Equal Arc Length: {arc_len_str}\n"
-            f"{constraint_note}"
+            f"Total Arcs: {summary['arc_segments']}\n"
+            f"Arc Integer Multipliers: [{mults_str}]  |  Unit: {summary['unit_deg']:.2f} deg\n"
+            f"Angles: {degs_str}\n"
+            f"Arc Lengths: {lens_str}"
         )
     except Exception:
-        info_box.text = 'Adjust inputs to compute equal-arc spherical metrics.'
+        info_box.text = 'Select a configuration to view spherical arc metrics.'
 
 
 def _read_inputs(inputs):
-    mode, count = _get_selected_mode_and_count(inputs)
+    cfg_dd = adsk.core.DropDownCommandInput.cast(inputs.itemById('configDropdown'))
+    if not _cached_configs or not cfg_dd or not cfg_dd.selectedItem:
+        raise ValueError('No valid great-circle configuration available.')
+
+    idx = min(max(cfg_dd.selectedItem.index, 0), len(_cached_configs) - 1)
+    cfg = _cached_configs[idx]
+
     radius = adsk.core.ValueCommandInput.cast(inputs.itemById('radiusInput')).value
     cx = adsk.core.ValueCommandInput.cast(inputs.itemById('centerXInput')).value
     cy = adsk.core.ValueCommandInput.cast(inputs.itemById('centerYInput')).value
@@ -560,8 +867,7 @@ def _read_inputs(inputs):
     ).value
 
     return {
-        'mode': mode,
-        'count': count,
+        'cfg': cfg,
         'center': adsk.core.Point3D.create(cx, cy, cz),
         'radius': radius,
         'split_arcs': split_arcs,
@@ -583,12 +889,11 @@ class GreatCirclesInputChangedHandler(adsk.core.InputChangedEventHandler):
             inputs = event_args.inputs
             changed = event_args.input
 
-            if changed.id == 'modeDropdown':
-                is_coaxial = (
-                    adsk.core.DropDownCommandInput.cast(changed).selectedItem.index == 1
-                )
-                inputs.itemById('polyhedralCountDropdown').isVisible = not is_coaxial
-                inputs.itemById('coaxialCountSpinner').isVisible = is_coaxial
+            if changed.id in ('filterDropdown', 'maxSplitsSpinner', 'maxIntSpinner'):
+                _refresh_circle_count_dropdown(inputs)
+                _refresh_configurations_ui(inputs)
+            elif changed.id in ('circleCountDropdown', 'primitiveOnlyCheck'):
+                _refresh_configurations_ui(inputs)
 
             if changed.id == 'createPipesCheck':
                 show_pipe = adsk.core.BoolValueCommandInput.cast(changed).value
@@ -608,6 +913,10 @@ class GreatCirclesValidateHandler(adsk.core.ValidateInputsEventHandler):
         try:
             event_args = adsk.core.ValidateInputsEventArgs.cast(args)
             inputs = event_args.inputs
+
+            if not _cached_configs:
+                event_args.areInputsValid = False
+                return
 
             radius = adsk.core.ValueCommandInput.cast(
                 inputs.itemById('radiusInput')
@@ -685,43 +994,66 @@ class GreatCirclesCommandCreatedHandler(adsk.core.CommandCreatedEventHandler):
     def notify(self, args):
         try:
             cmd = adsk.core.Command.cast(args.command)
-            cmd.setDialogInitialSize(440, 560)
+            cmd.setDialogInitialSize(540, 760)
             inputs = cmd.commandInputs
             length_units = self._design.unitsManager.defaultLengthUnits
 
-            # Group 1: Great-Circle Constraint & Count
+            # Group 1: Circle Count Selector, Split Constraints & Ascending Configurations
             grp_circles = inputs.addGroupCommandInput(
-                'circlesGroup', 'Great Circles & Equal-Arc Constraint'
+                'circlesGroup', 'Great Circles, Named Shapes & Integer Splits'
             )
             grp_circles.isExpanded = True
             c_inputs = grp_circles.children
 
-            mode_dd = c_inputs.addDropDownCommandInput(
-                'modeDropdown',
-                'Constraint Mode',
+            c_inputs.addIntegerSpinnerCommandInput(
+                'maxSplitsSpinner',
+                'Max Integers Splitting an Arc',
+                2,
+                20,
+                1,
+                DEFAULT_MAX_SPLITS,
+            )
+            c_inputs.addIntegerSpinnerCommandInput(
+                'maxIntSpinner',
+                'Max Integer Size per Arc',
+                2,
+                24,
+                1,
+                DEFAULT_MAX_INT,
+            )
+
+            filter_dd = c_inputs.addDropDownCommandInput(
+                'filterDropdown',
+                'Arrangement Type',
                 adsk.core.DropDownStyles.TextListDropDownStyle,
             )
-            mode_dd.listItems.add('Equal-Arc Polyhedral Network (All Arcs Equal)', True)
-            mode_dd.listItems.add('Coaxial Meridian Pencil (Shared Axis, 180 deg)', False)
+            filter_dd.listItems.add('All (Polyhedral Grids + Unequal Splits)', True)
+            filter_dd.listItems.add('Unequal Positive-Integer Arcs Only', False)
+            filter_dd.listItems.add('Named Polyhedral Grids Only', False)
 
-            poly_dd = c_inputs.addDropDownCommandInput(
-                'polyhedralCountDropdown',
-                'Number of Circles (n)',
+            c_inputs.addDropDownCommandInput(
+                'circleCountDropdown',
+                'Number of Great Circles (n)',
                 adsk.core.DropDownStyles.TextListDropDownStyle,
             )
-            for n_val in (2, 3, 4, 6):
-                poly_dd.listItems.add(
-                    POLYHEDRAL_SPECS[n_val]['label'],
-                    n_val == 3,
-                )
 
-            coaxial_spin = c_inputs.addIntegerSpinnerCommandInput(
-                'coaxialCountSpinner', 'Number of Circles (n)', 2, 72, 1, 6
+            c_inputs.addBoolValueInput(
+                'primitiveOnlyCheck', 'Primitive Ratios Only (gcd = 1)', True, '', True
             )
-            coaxial_spin.isVisible = False
+
+            c_inputs.addDropDownCommandInput(
+                'configDropdown',
+                'Select Configuration (Ascending)',
+                adsk.core.DropDownStyles.TextListDropDownStyle,
+            )
+
+            list_box = c_inputs.addTextBoxCommandInput(
+                'configListBox', 'All Possible Configurations', '', 10, True
+            )
+            list_box.isFullWidth = True
 
             info_box = c_inputs.addTextBoxCommandInput(
-                'infoBox', 'Constraint Summary', '', 6, True
+                'infoBox', 'Selected Configuration Metrics', '', 6, True
             )
             info_box.isFullWidth = True
 
@@ -761,7 +1093,7 @@ class GreatCirclesCommandCreatedHandler(adsk.core.CommandCreatedEventHandler):
             o_inputs = grp_out.children
 
             o_inputs.addBoolValueInput(
-                'splitArcsCheck', 'Split Circles into Equal Arcs at Intersections', True, '', True
+                'splitArcsCheck', 'Split Circles at Intersections', True, '', True
             )
             o_inputs.addBoolValueInput(
                 'createPointsCheck', 'Create Construction Points at Meeting Points', True, '', True
@@ -780,6 +1112,8 @@ class GreatCirclesCommandCreatedHandler(adsk.core.CommandCreatedEventHandler):
             )
             pipe_dia.isVisible = False
 
+            _refresh_circle_count_dropdown(inputs)
+            _refresh_configurations_ui(inputs)
             _update_info_box(inputs, self._design)
 
             on_changed = GreatCirclesInputChangedHandler(self._design)

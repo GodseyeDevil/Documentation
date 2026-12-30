@@ -3,7 +3,7 @@
   "type": "script",
   "author": "GreatCirclesSphere Generator",
   "description": {
-    "": "Generates n great circles on a sphere with equal arc distances between adjacent intersection (meeting) points."
+    "": "Generates great circles on a sphere whose arcs are unequal positive-integer multiples of a unit angle."
   },
   "version": "1.0.0",
   "supportedOS": "windows|mac",

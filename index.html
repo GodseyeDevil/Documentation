@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description"
     content="Forge - A personal workspace and documentation of kinetic mechanisms, machines, and kinematics by GodseyeDevil.">
-  <title>Forge </title>
+  <title>Forge 68563435</title>
   <link rel="icon" type="image/x-icon" href="./media/favicon.svg">
   <script>
     (function () { try { var s = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark", t = s, l = null, w = null; try { var r1 = localStorage.getItem("forge_theme_state"); if (r1) l = JSON.parse(r1) } catch (e) { } try { if (window.name && window.name.indexOf("forge_theme:") === 0) w = JSON.parse(window.name.slice(12)) } catch (e) { } var d = (l && w) ? ((w.ts || 0) > (l.ts || 0) ? w : l) : (w || l); if (d && (d.theme === "light" || d.theme === "dark") && (!d.sys || d.sys === s)) { t = d.theme } else { var p = JSON.stringify({ theme: t, sys: s, ts: Date.now() }); try { localStorage.setItem("forge_theme_state", p) } catch (e) { } try { window.name = "forge_theme:" + p } catch (e) { } } document.documentElement.setAttribute("data-theme", t) } catch (e) { } })();
@@ -247,6 +247,7 @@
             z3: 60,
             z4: 61,
             module: 1,
+            planets: 3,
             showHud: false,
             interactiveCamera: false
           }).then((ctrl) => {
